@@ -1,0 +1,23 @@
+{
+  "name": "Ieradumu Varonis",
+  "short_name": "Varonis",
+  "description": "Spēlei līdzīgs ieradumu sekotājs: XP, līmeņi, sērijas un vairāk.",
+  "id": "./",
+  "start_url": "./#/today",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#141627",
+  "theme_color": "#141627",
+  "lang": "lv",
+  "categories": ["productivity", "health", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Šodien", "url": "./#/today", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Ieradumi", "url": "./#/habits", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
