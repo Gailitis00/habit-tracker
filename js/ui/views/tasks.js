@@ -34,7 +34,7 @@ export function render(state, el) {
   };
   // tasks from the mentor programs this user joined; ids are prefixed so claims never clash
   const programs = cloud.joinedPrograms();
-  const mentorTasks = programs.flatMap(pr => pr.tasks.map(t => ({ ...t, id: `p:${pr.id}:${t.id}`, cid: `p:${pr.id}:${t.id}`, program: pr })));
+  const mentorTasks = programs.flatMap(pr => pr.tasks.map(t => ({ ...t, rewardXp: E.mentorTaskXp(t, state.config.rules), id: `p:${pr.id}:${t.id}`, cid: `p:${pr.id}:${t.id}`, program: pr })));
   const mentorSection = () => !programs.length ? '' : programs.map(pr => {
     const list = mentorTasks.filter(t => t.program === pr);
     return `<section class="card"><div class="area-head"><h2>🎓 ${esc(pr.title)}</h2><span class="muted small">mentors ${esc(pr.mentorName)}</span></div>

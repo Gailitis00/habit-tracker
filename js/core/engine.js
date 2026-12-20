@@ -377,6 +377,11 @@ export function taskArea(state, task) {
   return task.area || (task.habit ? habitArea(state, task.habit) : null);
 }
 
+/** XP a mentor's task gives: always from the admin's rules, never from the program itself. */
+export function mentorTaskXp(task, rules) {
+  return Math.max(0, Math.round(task.period === 'month' ? rules.mentorTaskXpMonth ?? 300 : rules.mentorTaskXpWeek ?? 100));
+}
+
 /** XP shared by a mentor's participant. */
 export function mentorShare(task, rules) {
   return Math.round(task.rewardXp * rules.mentorSharePercent / 100);

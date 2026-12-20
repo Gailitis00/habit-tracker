@@ -197,7 +197,9 @@ export async function saveProgram(p) {
   const lim = E.mentorLimits(E.overall(s).level, s.config.rules);
   if (!lim.allowed) throw new Error(`Programmu var veidot no ${s.config.rules.mentorMinLevel}. līmeņa.`);
   if (p.tasks.length > lim.tasks) throw new Error(`Tavā līmenī var būt līdz ${lim.tasks} uzdevumiem.`);
-  const data = { mentorUid: user.uid, mentorName: s.profile.name, title: p.title, about: p.about, tasks: p.tasks, maxParticipants: lim.participants };
+  // the reward is set by the admin's rules, so it is not stored with the task
+  const tasks = p.tasks.map(({ rewardXp, ...t }) => t);
+  const data = { mentorUid: user.uid, mentorName: s.profile.name, title: p.title, about: p.about, tasks, maxParticipants: lim.participants };
   if (p.id) await f.updateDoc(f.doc(f.db, 'programs', p.id), data);
   else await f.addDoc(f.collection(f.db, 'programs'), { ...data, participants: [], earned: {}, createdAt: Date.now() });
   await loadPrograms(); await push();
@@ -219,7 +221,7 @@ export async function leaveProgram(p) {
 /** After a participant claims a mentor task, the mentor's share is added to the program. */
 export async function creditMentor(program, task) {
   const f = await sdk(), s = store.getState();
-  const amount = E.mentorShare(task, s.config.rules);
+  const amount = E.mentorShare({ rewardXp: E.mentorTaskXp(task, s.config.rules) }, s.config.rules);
   if (amount <= 0) return;
   const area = E.taskArea(s, task) || 'all';
   await f.updateDoc(f.doc(f.db, 'programs', program.id), { [`earned.${area}`]: f.increment(amount) });

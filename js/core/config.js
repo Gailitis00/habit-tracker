@@ -35,6 +35,8 @@ export const DEFAULT_CONFIG = {
     maxMinutesPerLog: 240,     // one log can't be longer than 4 hours
     mentorMinLevel: 20,        // overall level needed to create a mentor program
     mentorSharePercent: 10,    // mentors get this % of the bonus XP their students earn
+    mentorTaskXpWeek: 100,     // XP for a mentor's weekly task (set by the admin, not the mentor)
+    mentorTaskXpMonth: 300,    // XP for a mentor's monthly task
     mentorBaseParticipants: 5, // participants a level-20 mentor can accept
     mentorParticipantsPerLevel: 1, // +this many per overall level above 20
     mentorBaseTasks: 2,        // tasks a level-20 mentor can create
