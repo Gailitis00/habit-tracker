@@ -27,7 +27,11 @@ const listeners = new Set();
 let joined = [];         // programs this user takes part in
 let mine = [];           // programs this user runs
 
+let authKnown = false, synced = false;
 export const getUser = () => user;
+/** true once we know whether someone is signed in (and their data is pulled). */
+export const isReady = () => !enabled || (authKnown && (!user || synced));
+export const nameKey = n => n.trim().toLowerCase().replace(/\s+/g, ' ');
 export const isAdmin = () => !!user && !!ADMIN_EMAIL && user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 export const joinedPrograms = () => joined;
 export const myPrograms = () => mine;
@@ -56,8 +60,9 @@ export function init(s) {
     f.getRedirectResult(f.auth).catch(() => {});
     await new Promise(res => {
       f.onAuthStateChanged(f.auth, async u => {
-        user = u;
-        if (u) { await pullAll().catch(console.error); }
+        user = u; synced = false; authKnown = true;
+        emit();
+        if (u) { await pullAll().catch(console.error); synced = true; }
         emit(); res();
       });
     });
@@ -116,7 +121,7 @@ async function push() {
   const g = E.weekGrowth(s, ws), level = E.overall(s).level;
   const isMentor = mine.length > 0;
   batch.set(f.doc(f.db, 'profiles', user.uid), {
-    name: s.profile.name, sex: s.profile.sex, level, code: friendCode(user.uid),
+    name: s.profile.name, nameKey: nameKey(s.profile.name), sex: s.profile.sex, level, code: friendCode(user.uid),
     friends: s.friends || [], mentor: isMentor,
     lb: { [ws]: { total: g.total, physical: g.physical, intellectual: g.intellectual, emotional: g.emotional } },
     mlb: isMentor ? { [ws]: { total: g.total } } : {},
@@ -125,6 +130,16 @@ async function push() {
   const config = configPending; configPending = false;
   if (config && isAdmin()) batch.set(f.doc(f.db, 'config', 'global'), { config: JSON.stringify(s.config), updatedAt: s.configUpdatedAt || ts });
   await batch.commit();
+}
+
+/** Save right away (after creating the profile, so the name is taken at once). */
+export async function pushNow() { clearTimeout(pushTimer); pushTimer = null; await push(); }
+
+/** Is this name already used by someone else? Names are compared without case. */
+export async function nameTaken(name) {
+  const f = await sdk();
+  const snap = await f.getDocs(f.query(f.collection(f.db, 'profiles'), f.where('nameKey', '==', nameKey(name)), f.limit(2)));
+  return snap.docs.some(d => d.id !== user?.uid);
 }
 
 // ---------------------------------------------------------------- boards

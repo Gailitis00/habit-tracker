@@ -1,7 +1,7 @@
 // Administrators: edit skills, habits, time limits, tasks and rules.
 // Changes are made on a draft and applied with "Saglabāt".
 import { esc, openModal, toast } from '../dom.js';
-import { AREAS } from '../../core/config.js';
+import { AREAS, HABIT_MODES } from '../../core/config.js';
 import { setConfig, resetConfig } from '../../core/store.js';
 import { minutesText } from '../ui.js';
 import * as cloud from '../../services/cloud.js';
@@ -18,6 +18,9 @@ const RULES = [
   ['skillXpGrowth', 'Katrs nākamais prasmes līmenis prasa ×', 0.01],
   ['overallXpBase', 'XP 1. kopējam līmenim', 10],
   ['overallXpGrowth', 'Katrs nākamais kopējais līmenis prasa ×', 0.01],
+  ['maxMinutesPerLog', 'Garākais laiks vienā reģistrācijā (min)', 5],
+  ['areaXpBase', 'XP 1. jomas līmenim (apļi sākumā)', 10],
+  ['areaXpGrowth', 'Katrs nākamais jomas līmenis prasa ×', 0.01],
   ['mentorMinLevel', 'Kopējais līmenis mentora programmai', 1],
   ['mentorSharePercent', 'Mentora daļa no dalībnieku bonusa XP (%)', 1],
   ['mentorBaseParticipants', 'Dalībnieki mentoram minimālajā līmenī', 1],
@@ -42,7 +45,7 @@ export function render(state, el) {
   <div class="admin-bar ${dirty ? 'show' : ''}"><span>Ir nesaglabātas izmaiņas</span><button class="btn" id="discard">Atmest</button><button class="btn primary" id="save">Saglabāt</button></div>
 
   <section class="card"><h2>Ieradumi un laika limiti</h2>
-    <div class="admin-list">${c.habits.map((h, i) => `<button class="admin-row" data-habit="${i}"><span>${h.icon}</span><b>${esc(h.name)}</b><small>${h.xpPerMin} XP/min · limits ${minutesText(h.maxMinutesPerDay)}/dienā</small></button>`).join('')}</div>
+    <div class="admin-list">${c.habits.map((h, i) => `<button class="admin-row" data-habit="${i}"><span>${h.icon}</span><b>${esc(h.name)}</b><small>${habitSummary(h)}</small></button>`).join('')}</div>
     <button class="btn" id="add-habit">＋ Jauns ieradums</button></section>
 
   <section class="card"><h2>Prasmes</h2>
@@ -91,12 +94,22 @@ export function render(state, el) {
   el.querySelector('#reset').addEventListener('click', () => { resetConfig(); dirty = false; toast('Atjaunoti sākotnējie iestatījumi'); });
 }
 
+function habitSummary(h) {
+  const m = h.mode || 'time';
+  if (m === 'done') return `Atzīme "izdarīts" · ${h.xpDone} XP`;
+  if (m === 'count') return `Daudzums · ${h.xpPerUnit} XP par ${esc(h.unit || 'reizi')} · līdz ${h.maxPerDay}/dienā`;
+  return `Laiks · ${h.xpPerMin} XP/min · limits ${minutesText(h.maxMinutesPerDay)}/dienā`;
+}
+
 function editHabit(c, i, skillOpts, done) {
   const h = structuredClone(c.habits[i]);
   const rows = () => h.skills.map((s, k) => `<div class="w-row"><select data-ws="${k}">${skillOpts(s.id)}</select><input type="number" min="0" max="100" data-ww="${k}" value="${Math.round(s.w * 100)}"><span>%</span><button class="icon-btn" data-wd="${k}">✕</button></div>`).join('');
   const { el, close } = openModal(`<h2>Ieradums</h2>
     <div class="row2"><label class="field">Ikona<input id="h-icon" value="${esc(h.icon)}"></label><label class="field grow">Nosaukums<input id="h-name" value="${esc(h.name)}"></label></div>
-    <div class="row2"><label class="field">XP par minūti<input id="h-xp" type="number" step="0.1" min="0" value="${h.xpPerMin}"></label><label class="field">Limits min/dienā<input id="h-max" type="number" min="1" value="${h.maxMinutesPerDay}"></label></div>
+    <label class="field">Kā atzīmē<select id="h-mode">${Object.entries(HABIT_MODES).map(([k, v]) => `<option value="${k}" ${k === (h.mode || 'time') ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <div class="row2" data-mode="time"><label class="field">XP par minūti<input id="h-xp" type="number" step="0.1" min="0" value="${h.xpPerMin ?? 1}"></label><label class="field">Limits min/dienā<input id="h-max" type="number" min="1" value="${h.maxMinutesPerDay ?? 60}"></label></div>
+    <div class="row2" data-mode="count"><label class="field">Mērvienība<input id="h-unit" placeholder="glāzes" value="${esc(h.unit || '')}"></label><label class="field">XP par vienību<input id="h-xpu" type="number" step="0.5" min="0" value="${h.xpPerUnit ?? 5}"></label><label class="field">Līdz dienā<input id="h-maxc" type="number" min="1" value="${h.maxPerDay ?? 10}"></label></div>
+    <div class="row2" data-mode="done"><label class="field">XP par atzīmi (reizi dienā)<input id="h-xpd" type="number" min="0" value="${h.xpDone ?? 30}"></label></div>
     <h3>Kur iet pieredze</h3><div id="w">${rows()}</div><button class="btn" id="w-add">＋ Prasme</button>
     <div class="actions"><button class="btn danger" id="del">Dzēst</button><button class="btn" id="cancel">Atcelt</button><button class="btn primary" id="ok">Gatavs</button></div>`);
   const bind = () => {
@@ -105,12 +118,20 @@ function editHabit(c, i, skillOpts, done) {
     el.querySelectorAll('[data-wd]').forEach(b => b.addEventListener('click', () => { h.skills.splice(b.dataset.wd, 1); el.querySelector('#w').innerHTML = rows(); bind(); }));
   };
   bind();
+  const modeSel = el.querySelector('#h-mode');
+  const showMode = () => el.querySelectorAll('[data-mode]').forEach(d => { d.hidden = d.dataset.mode !== modeSel.value; });
+  modeSel.addEventListener('change', showMode); showMode();
   el.querySelector('#w-add').addEventListener('click', () => { h.skills.push({ id: c.skills[0].id, w: 0 }); el.querySelector('#w').innerHTML = rows(); bind(); });
   el.querySelector('#cancel').addEventListener('click', close);
   el.querySelector('#del').addEventListener('click', () => { c.habits.splice(i, 1); close(); done(); });
   el.querySelector('#ok').addEventListener('click', () => {
     h.icon = el.querySelector('#h-icon').value || '⭐'; h.name = el.querySelector('#h-name').value.trim() || h.name;
-    h.xpPerMin = Math.max(0, Number(el.querySelector('#h-xp').value)); h.maxMinutesPerDay = Math.max(1, Number(el.querySelector('#h-max').value));
+    const num = (id, min) => Math.max(min, Number(el.querySelector(id).value) || 0);
+    h.mode = modeSel.value;
+    for (const k of ['xpPerMin', 'maxMinutesPerDay', 'unit', 'xpPerUnit', 'maxPerDay', 'xpDone']) delete h[k];
+    if (h.mode === 'time') Object.assign(h, { xpPerMin: num('#h-xp', 0), maxMinutesPerDay: num('#h-max', 1) });
+    if (h.mode === 'count') Object.assign(h, { unit: el.querySelector('#h-unit').value.trim() || 'reizes', xpPerUnit: num('#h-xpu', 0), maxPerDay: num('#h-maxc', 1) });
+    if (h.mode === 'done') Object.assign(h, { xpDone: num('#h-xpd', 0) });
     h.skills = h.skills.filter(s => s.w > 0);
     const sum = h.skills.reduce((a, s) => a + s.w, 0);
     if (!h.skills.length || !sum) { toast('Pievieno vismaz vienu prasmi ar % virs 0'); return; }

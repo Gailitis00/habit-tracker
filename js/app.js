@@ -34,23 +34,44 @@ function route() {
 
 function onboarding() {
   document.body.dataset.view = 'onboarding';
-  let sex = 'm';
+  // With accounts on, sign in first: the name must be unique among all players.
+  if (cloud.enabled && !cloud.isReady()) { view.innerHTML = '<section class="onboard"><p class="muted">Ielādē…</p></section>'; return; }
+  if (cloud.enabled && !cloud.getUser()) {
+    view.innerHTML = `<section class="onboard">
+      <h1>Ieradumu Varonis</h1>
+      <p class="lead">Dari labas lietas dzīvē, un tavs tēls kļūst stiprāks, gudrāks un mierīgāks.</p>
+      <button class="btn primary big" id="ob-google">Pieslēgties ar Google</button>
+      <p class="muted small">Tavs progress būs pieejams gan telefonā, gan datorā.</p>
+    </section>`;
+    view.querySelector('#ob-google').addEventListener('click', () => cloud.signIn().catch(e => toast(e.message)));
+    return;
+  }
+  let sex = null;
   view.innerHTML = `<section class="onboard">
-    <h1>Ieradumu Varonis</h1>
-    <p class="muted">Izvēlies savu tēlu. Pildot ieradumus dzīvē, tu attīsti viņa fiziskās, intelektuālās un emocionālās spējas.</p>
-    <div class="pick">${['m', 'f'].map(s => `<button class="pick-card" data-sex="${s}" aria-pressed="${s === sex}">${renderPortrait({ sex: s })}<span>${s === 'm' ? 'Vīrietis' : 'Sieviete'}</span></button>`).join('')}</div>
-    <label class="field">Tavs vārds<input id="ob-name" maxlength="24" placeholder="Piem., Gustavs" autocomplete="given-name"></label>
-    <button class="btn primary big" id="ob-go">Sākt</button>
-    ${cloud.enabled ? '<p class="muted small">Jau spēlē citā ierīcē?</p><button class="btn big" id="ob-google">Pieslēgties ar Google</button>' : ''}
+    <h1>Izveido savu tēlu</h1>
+    <p class="step">1. Izvēlies tēlu</p>
+    <div class="pick">${['m', 'f'].map(s => `<button class="pick-card" data-sex="${s}" aria-pressed="false">${renderPortrait({ sex: s })}<span>${s === 'm' ? 'Vīrietis' : 'Sieviete'}</span></button>`).join('')}</div>
+    <p class="step">2. Ieraksti vārdu</p>
+    <input class="name-input" id="ob-name" maxlength="20" placeholder="Tavs vārds" autocomplete="nickname" aria-label="Tavs vārds">
+    <p class="err" id="ob-err" role="alert"></p>
+    <p class="muted small">Tēlu un vārdu vēlāk mainīt nevarēs.</p>
+    <button class="btn primary big" id="ob-go" disabled>Sākt</button>
   </section>`;
-  view.querySelector('#ob-google')?.addEventListener('click', () => cloud.signIn().catch(e => toast(e.message)));
+  const go = view.querySelector('#ob-go'), nameIn = view.querySelector('#ob-name'), err = view.querySelector('#ob-err');
+  const check = () => { go.disabled = !sex || nameIn.value.trim().length < 2; };
   view.querySelectorAll('.pick-card').forEach(b => b.addEventListener('click', () => {
-    sex = b.dataset.sex; view.querySelectorAll('.pick-card').forEach(x => x.setAttribute('aria-pressed', x === b));
+    sex = b.dataset.sex; view.querySelectorAll('.pick-card').forEach(x => x.setAttribute('aria-pressed', x === b)); check();
   }));
-  view.querySelector('#ob-go').addEventListener('click', () => {
-    const name = view.querySelector('#ob-name').value.trim() || 'Varonis';
-    createProfile(name, sex);
-    location.hash = '#/home';
+  nameIn.addEventListener('input', () => { err.textContent = ''; check(); });
+  go.addEventListener('click', async () => {
+    const name = nameIn.value.trim().replace(/\s+/g, ' ');
+    go.disabled = true;
+    try {
+      if (cloud.enabled && await cloud.nameTaken(name)) { err.textContent = `Vārds "${name}" jau ir aizņemts. Izvēlies citu.`; go.disabled = false; return; }
+      createProfile(name, sex);
+      if (cloud.enabled) await cloud.pushNow();
+      location.hash = '#/home';
+    } catch (e) { err.textContent = 'Neizdevās pārbaudīt vārdu. Pārbaudi internetu un mēģini vēlreiz.'; go.disabled = false; console.error(e); }
   });
 }
 

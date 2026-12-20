@@ -109,24 +109,49 @@ function applyGains(state, date, gains) {
 }
 
 // ------------------------------------------------------------------ habits
+export const habitMode = h => h?.mode || 'time';
+
 export function minutesLogged(state, habitId, date) {
-  return state.logs.filter(l => l.habitId === habitId && l.date === date).reduce((a, l) => a + l.minutes, 0);
+  return state.logs.filter(l => l.habitId === habitId && l.date === date).reduce((a, l) => a + (l.minutes || 0), 0);
+}
+export function countLogged(state, habitId, date) {
+  return state.logs.filter(l => l.habitId === habitId && l.date === date).reduce((a, l) => a + (l.count || 0), 0);
+}
+export function doneToday(state, habitId, date) {
+  return state.logs.some(l => l.habitId === habitId && l.date === date);
 }
 
-/** XP a log would give right now, respecting the daily time limit. */
-export function previewLog(state, habitId, minutes, date) {
+/**
+ * XP a log would give right now, respecting the daily limit.
+ * amount = minutes (time), units (count) or ignored (done).
+ */
+export function previewLog(state, habitId, amount, date) {
   const h = state.config.habits.find(x => x.id === habitId);
-  if (!h) return { xp: 0, counted: 0, gains: {} };
-  const used = minutesLogged(state, habitId, date);
-  const counted = Math.max(0, Math.min(minutes, h.maxMinutesPerDay - used));
-  const xp = Math.round(counted * h.xpPerMin);
+  if (!h) return { xp: 0, counted: 0, gains: {}, limitLeft: 0 };
+  const mode = habitMode(h);
+  let counted = 0, xp = 0, limitLeft = 0;
+  if (mode === 'done') {
+    limitLeft = doneToday(state, habitId, date) ? 0 : 1;
+    counted = limitLeft; xp = counted ? Math.round(h.xpDone || 0) : 0;
+  } else if (mode === 'count') {
+    limitLeft = Math.max(0, (h.maxPerDay || 0) - countLogged(state, habitId, date));
+    counted = Math.max(0, Math.min(amount, limitLeft)); xp = Math.round(counted * (h.xpPerUnit || 0));
+  } else {
+    limitLeft = Math.max(0, h.maxMinutesPerDay - minutesLogged(state, habitId, date));
+    counted = Math.max(0, Math.min(amount, limitLeft)); xp = Math.round(counted * h.xpPerMin);
+  }
   const weights = Object.fromEntries(h.skills.map(s => [s.id, s.w]));
-  return { xp, counted, gains: distribute(weights, xp), limitLeft: Math.max(0, h.maxMinutesPerDay - used) };
+  return { xp, counted, gains: distribute(weights, xp), limitLeft, mode };
 }
 
-export function logHabit(state, habitId, minutes, date, now = Date.now()) {
-  const p = previewLog(state, habitId, minutes, date);
-  const log = { id: `l${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`, date, habitId, minutes, xp: p.xp, gains: p.gains, ts: now };
+export function logHabit(state, habitId, amount, date, now = Date.now()) {
+  const p = previewLog(state, habitId, amount, date);
+  const h = state.config.habits.find(x => x.id === habitId);
+  const mode = habitMode(h);
+  if (mode === 'time') amount = Math.min(amount, state.config.rules.maxMinutesPerLog || 240);
+  const log = { id: `l${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`, date, habitId, mode, minutes: mode === 'time' ? amount : 0, xp: p.xp, gains: p.gains, ts: now };
+  if (mode === 'count') log.count = amount;
+  if (mode === 'done') log.done = true;
   state.logs.push(log);
   const levelUps = applyGains(state, date, p.gains);
   return { log, levelUps, ...p };
@@ -250,7 +275,7 @@ export function taskProgress(state, task, today) {
   const logs = logsIn(state, from, to);
   let value = 0, goal = 1;
   if (task.type === 'habitDays') {
-    value = new Set(logs.filter(l => l.habitId === task.habit && l.minutes > 0).map(l => l.date)).size; goal = task.count;
+    value = new Set(logs.filter(l => l.habitId === task.habit && (l.minutes > 0 || l.count > 0 || l.done)).map(l => l.date)).size; goal = task.count;
   } else if (task.type === 'areaMinutes') {
     value = logs.filter(l => habitArea(state, l.habitId) === task.area).reduce((a, l) => a + l.minutes, 0); goal = task.minutes;
   } else if (task.type === 'dayMinutes') {
@@ -283,6 +308,31 @@ export function claimTask(state, task, today) {
   const levelUps = applyGains(state, today, gains);
   state.claimed[p.key] = Date.now();
   return { gains, levelUps };
+}
+
+// ------------------------------------------------------------------ rings
+/** Level and progress from a total XP on a geometric curve. */
+function curveLevel(total, base, growth) {
+  let level = 1, rest = Math.max(0, total), need = Math.round(base);
+  while (rest >= need) { rest -= need; level++; need = Math.round(base * Math.pow(growth, level - 1)); }
+  return { level, xp: rest, need, progress: need ? rest / need : 0 };
+}
+export function areaTotal(state, areaId) {
+  const rules = state.config.rules;
+  return state.config.skills.filter(s => s.area === areaId).reduce((a, s) => a + skillTotal(skillState(state, s.id), rules), 0);
+}
+/** One ring: { level, progress 0..1 } for an area. */
+export function areaLevel(state, areaId) {
+  const r = state.config.rules;
+  return curveLevel(areaTotal(state, areaId), r.areaXpBase || 200, r.areaXpGrowth || 1.12);
+}
+/**
+ * Change compared with yesterday for an area (or everything when areaId is null):
+ * XP gained today minus the decay that was applied for yesterday. > 0 up, < 0 down, 0 same.
+ */
+export function dayChange(state, today, areaId = null) {
+  const f = areaId ? id => areaOf(state, id) === areaId : null;
+  return net(state, today, f).gain - net(state, addDays(today, -1), f).decay;
 }
 
 // ------------------------------------------------------------------ mentors

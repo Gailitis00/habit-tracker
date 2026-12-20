@@ -51,5 +51,25 @@ t('mentors', () => {
   assert.ok(Object.keys(r.gains).every(id => E.areaOf(s, id) === 'emotional'));
   assert.equal(E.taskArea(s, { habit: 'gym' }), 'physical');
 });
+t('habit modes', () => {
+  const st = E.newState(DEFAULT_CONFIG); const d = '2026-12-20';
+  const a = E.logHabit(st, 'sleep', 0, d); assert.equal(a.xp, 30);
+  assert.equal(E.logHabit(st, 'sleep', 0, d).xp, 0);              // once a day
+  assert.equal(E.logHabit(st, 'water', 5, d).xp, 15);
+  assert.equal(E.logHabit(st, 'water', 5, d).xp, 9);              // limit 8 glasses
+  const r = E.logHabit(st, 'read', 600, d); assert.equal(r.log.minutes, 240); // 4 h cap
+  const task = { id: 'x', period: 'week', type: 'habitDays', habit: 'sleep', count: 1, rewardXp: 10 };
+  assert.equal(E.taskProgress(st, task, d).done, true);
+});
+t('rings and day change', () => {
+  const st = E.newState(DEFAULT_CONFIG); const d = '2026-12-20';
+  assert.deepEqual([E.areaLevel(st, 'physical').level, E.areaLevel(st, 'physical').progress], [1, 0]);
+  E.logHabit(st, 'gym', 120, d); E.logHabit(st, 'run', 60, d);    // 312 XP in physical
+  const lv = E.areaLevel(st, 'physical'); assert.equal(lv.level, 2); assert.ok(lv.progress > 0 && lv.progress < 1);
+  assert.ok(E.dayChange(st, d, 'physical') > 0); assert.equal(E.dayChange(st, d, 'emotional') > 0, true); // discipline is emotional
+  assert.equal(E.dayChange(st, d, 'intellectual'), 0);
+  st.days['2026-12-19'] = { knowledge: { gain: 0, decay: 7 } };
+  assert.equal(E.dayChange(st, d, 'intellectual'), -7);
+});
 console.log(pass, 'passed');
 

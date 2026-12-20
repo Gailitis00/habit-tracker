@@ -8,12 +8,9 @@ import * as cloud from '../../services/cloud.js';
 export function render(state, el) {
   const p = state.profile;
   el.innerHTML = `<h1 class="page-title">Profils</h1>
-  <section class="card">
-    <h2>Tavs tēls</h2>
-    <div class="pick">
-      ${['m', 'f'].map(s => `<button class="pick-card" data-sex="${s}" aria-pressed="${p.sex === s}">${renderPortrait({ sex: s })}<span>${s === 'm' ? 'Vīrietis' : 'Sieviete'}</span></button>`).join('')}
-    </div>
-    <label class="field">Vārds<input id="name" maxlength="24" value="${esc(p.name)}"></label>
+  <section class="card me-card">
+    <div class="me-pic">${renderPortrait({ sex: p.sex })}</div>
+    <div><h2>${esc(p.name)}</h2><p class="muted small">${p.sex === 'f' ? 'Sieviete' : 'Vīrietis'}</p></div>
   </section>
   ${cloud.enabled ? `<section class="card">
     <h2>Konts</h2>
@@ -43,8 +40,6 @@ export function render(state, el) {
     <button class="btn danger" id="wipe">Dzēst visus datus</button>
     <p class="muted small">Versija ${APP_VERSION}</p>
   </section>`;
-  el.querySelectorAll('.pick-card').forEach(b => b.addEventListener('click', () => updateProfile({ sex: b.dataset.sex })));
-  el.querySelector('#name').addEventListener('change', e => { const v = e.target.value.trim(); if (v) updateProfile({ name: v }); });
   el.querySelector('#signin')?.addEventListener('click', () => cloud.signIn().catch(e => toast(e.message)));
   el.querySelector('#signout')?.addEventListener('click', () => cloud.signOut().then(() => toast('Tu izgāji')));
   el.querySelector('#admin')?.addEventListener('change', e => updateProfile({ admin: e.target.checked }));

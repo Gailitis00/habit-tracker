@@ -29,7 +29,13 @@ export async function load() {
 }
 
 // rules added in a later version get their default value
-function withDefaultRules(config) { config.rules = { ...DEFAULT_CONFIG.rules, ...config.rules }; return config; }
+function withDefaultRules(config) {
+  config.rules = { ...DEFAULT_CONFIG.rules, ...config.rules };
+  // 6.2: "go to bed on time" became a done-only habit
+  const sleep = config.habits.find(h => h.id === 'sleep');
+  if (sleep && !sleep.mode) Object.assign(sleep, { mode: 'done', xpDone: 30 });
+  return config;
+}
 
 export function save() {
   clearTimeout(saveTimer);
