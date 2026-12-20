@@ -24,10 +24,9 @@ app address, for example `https://janis123.github.io/habit-tracker/`.
 1. On the new, empty repository page, click the link **"uploading an existing file"**.
 2. On your PC, open **Documents\habit-tracker** in File Explorer.
 3. Select **everything inside** the folder (Ctrl + A): `index.html`, `sw.js`, `manifest.webmanifest`,
-   `README.md`, `PUBLISH.md`, and the folders `css`, `icons`, `js`, `backend`, `docs`.
+   `README.md`, `PUBLISH.md`, `FIREBASE.md`, `firestore.rules`, and the folders `css`, `icons`, `js`, `tests`.
 4. **Drag them into the GitHub page** (use Chrome or Edge; they upload folders correctly).
    Wait until the list shows all the files.
-   - Optional: you can leave out the old unused files `js/core/pet.js` and `js/ui/pet-svg.js` if they're still in your folder.
 5. Scroll down and click **Commit changes**.
 
 ### 1.4 Turn on GitHub Pages
@@ -36,6 +35,8 @@ app address, for example `https://janis123.github.io/habit-tracker/`.
 3. Wait 1–2 minutes and refresh the page. At the top it shows
    **"Your site is live at https://YOUR-NAME.github.io/habit-tracker/"**.
 4. Open that address and check that the app loads.
+
+> Next: set up Google sign-in and sync with [FIREBASE.md](FIREBASE.md).
 
 > The address must end with `/habit-tracker/`. All the app's file paths are relative, so it works in that sub-folder.
 
@@ -104,4 +105,4 @@ When you receive new files from me, or change something yourself:
 | No "Install" option on Android | It has to be the https GitHub address, not a file opened from your PC. Reload once, then look in the ⋮ menu. |
 | iPhone: no "Add to Home Screen" | Scroll further down the Share menu, or tap "Edit Actions" to show it. Check that iOS is 16.4 or newer. |
 | An old version keeps showing | Tap "Atjaunot" (update) when it appears, or fully close and reopen the app. |
-| League won't connect on a phone | Check that the server address is copied exactly and ends with `/exec`. |
+| Google sign-in fails | Add the app's domain under Firebase → Authentication → Settings → Authorized domains (see FIREBASE.md). |
