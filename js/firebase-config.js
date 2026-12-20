@@ -9,4 +9,4 @@ export const FIREBASE_CONFIG = {
 
 // The only Google account that may change skills, habits, limits and tasks.
 // Must match the e-mail in firestore.rules.
-export const ADMIN_EMAIL = '';
+export const ADMIN_EMAIL = 'zxc000555333@gmail.com';

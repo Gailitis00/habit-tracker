@@ -1,11 +1,11 @@
 rules_version = '2';
 // Ieradumu Varonis. Paste into Firebase console → Firestore → Rules.
-// Replace ADMIN@gmail.com with the admin's Google e-mail (same as js/firebase-config.js).
+// Admin: the Google e-mail below (same as js/firebase-config.js).
 service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() { return request.auth != null; }
     function me(uid) { return signedIn() && request.auth.uid == uid; }
-    function admin() { return signedIn() && request.auth.token.email == 'ADMIN@gmail.com' && request.auth.token.email_verified; }
+    function admin() { return signedIn() && request.auth.token.email == 'zxc000555333@gmail.com' && request.auth.token.email_verified; }
 
     // Full game state: only its owner.
     match /users/{uid} {
