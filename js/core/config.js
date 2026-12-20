@@ -24,6 +24,10 @@ export const DEFAULT_CONFIG = {
     decayMinPerDay: 5,         // smallest decay per inactive day once a skill has XP
     mentorMinLevel: 20,        // overall level needed to create a mentor program
     mentorSharePercent: 10,    // mentors get this % of the bonus XP their students earn
+    mentorBaseParticipants: 5, // participants a level-20 mentor can accept
+    mentorParticipantsPerLevel: 1, // +this many per overall level above 20
+    mentorBaseTasks: 2,        // tasks a level-20 mentor can create
+    mentorLevelsPerTask: 3,    // +1 task every this many levels above 20
   },
   skills: [
     { id: 'strength', area: 'physical', name: 'Spēks', icon: '🏋️' },

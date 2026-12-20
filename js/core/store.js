@@ -23,9 +23,13 @@ export async function load() {
   // new default skills/habits/tasks added in a later version reach old saves
   // only if the admin has not customised the config
   if (!state.configEdited) state.config = structuredClone(DEFAULT_CONFIG);
+  withDefaultRules(state.config);
   storage.requestPersistence?.();
   return state;
 }
+
+// rules added in a later version get their default value
+function withDefaultRules(config) { config.rules = { ...DEFAULT_CONFIG.rules, ...config.rules }; return config; }
 
 export function save() {
   clearTimeout(saveTimer);
@@ -35,6 +39,7 @@ export function save() {
 /** Run a change, save, redraw. */
 export function act(fn, info) {
   const result = fn(state);
+  state.updatedAt = Date.now();
   save();
   emit(info);
   return result;
@@ -48,8 +53,29 @@ export const updateProfile = patch => act(s => { Object.assign(s.profile, patch)
 export const logHabit = (habitId, minutes) => act(s => E.logHabit(s, habitId, minutes, today()));
 export const undoLog = id => act(s => E.undoLog(s, id, today()));
 export const claimTask = task => act(s => E.claimTask(s, task, today()));
-export const setConfig = config => act(s => { s.config = config; s.configEdited = true; });
-export const resetConfig = () => act(s => { s.config = structuredClone(DEFAULT_CONFIG); s.configEdited = false; });
+export const setConfig = config => act(s => { s.config = config; s.configEdited = true; s.configUpdatedAt = Date.now(); }, { config: true });
+/** Admin config from the server: applied without counting as a local edit. */
+export function applyRemoteConfig(config, ts) {
+  if (!config || (state.configUpdatedAt || 0) >= ts) return false;
+  state.config = withDefaultRules(config); state.configEdited = true; state.configUpdatedAt = ts;
+  save(); emit({ remote: true }); return true;
+}
+/** Replace everything with the copy from the server (another device was newer). */
+export function replaceState(data) {
+  if (!data || data.version !== 6 || !data.skills) return;
+  const keepConfig = (state.configUpdatedAt || 0) > (data.configUpdatedAt || 0) ? { config: state.config, configEdited: state.configEdited, configUpdatedAt: state.configUpdatedAt } : {};
+  state = Object.assign(data, keepConfig);
+  withDefaultRules(state.config);
+  save(); emit({ remote: true });
+}
+/** XP a mentor collects from their participants' claimed tasks. */
+export const grantMentorXp = (programId, area, amount) => act(s => {
+  s.mentorCollected ||= {};
+  const c = (s.mentorCollected[programId] ||= {});
+  c[area || 'all'] = (c[area || 'all'] || 0) + amount;
+  return E.grantXp(s, today(), area || null, amount);
+});
+export const resetConfig = () => act(s => { s.config = structuredClone(DEFAULT_CONFIG); s.configEdited = true; s.configUpdatedAt = Date.now(); }, { config: true });
 
 export function exportJson() { return JSON.stringify(state, null, 1); }
 export function importJson(text) {

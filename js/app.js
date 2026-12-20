@@ -1,6 +1,8 @@
 // Ieradumu Varonis 6: character, skills and growth.
+import * as store from './core/store.js';
 import { load, getState, onChange, startDecay, createProfile } from './core/store.js';
-import { openModal, esc } from './ui/dom.js';
+import * as cloud from './services/cloud.js';
+import { openModal, esc, toast } from './ui/dom.js';
 import { renderPortrait } from './ui/portrait-svg.js';
 import { skillLabel, fmt } from './ui/ui.js';
 import * as E from './core/engine.js';
@@ -39,7 +41,9 @@ function onboarding() {
     <div class="pick">${['m', 'f'].map(s => `<button class="pick-card" data-sex="${s}" aria-pressed="${s === sex}">${renderPortrait({ sex: s })}<span>${s === 'm' ? 'Vīrietis' : 'Sieviete'}</span></button>`).join('')}</div>
     <label class="field">Tavs vārds<input id="ob-name" maxlength="24" placeholder="Piem., Gustavs" autocomplete="given-name"></label>
     <button class="btn primary big" id="ob-go">Sākt</button>
+    ${cloud.enabled ? '<p class="muted small">Jau spēlē citā ierīcē?</p><button class="btn big" id="ob-google">Pieslēgties ar Google</button>' : ''}
   </section>`;
+  view.querySelector('#ob-google')?.addEventListener('click', () => cloud.signIn().catch(e => toast(e.message)));
   view.querySelectorAll('.pick-card').forEach(b => b.addEventListener('click', () => {
     sex = b.dataset.sex; view.querySelectorAll('.pick-card').forEach(x => x.setAttribute('aria-pressed', x === b));
   }));
@@ -72,6 +76,14 @@ async function main() {
   route();
   document.getElementById('app').classList.add('ready');
   if (summary) awayMessage(s, summary);
+  if (cloud.enabled) {
+    cloud.onCloud(info => { if (info?.mentorXp) toast(`🎓 +${info.mentorXp} XP no taviem dalībniekiem`); route(); });
+    cloud.init(store).then(() => {
+      // a profile pulled from another device: run decay for it here too
+      const st = getState();
+      if (st.profile && st.lastProcessed !== store.today()) { const r = startDecay(); awayMessage(getState(), r); }
+    }).catch(err => console.error('cloud', err));
+  }
   // a new day while the app stays open
   let day = new Date().toDateString();
   setInterval(() => { if (new Date().toDateString() !== day) { day = new Date().toDateString(); const r = startDecay(); awayMessage(getState(), r); } }, 60000);

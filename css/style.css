@@ -60,7 +60,7 @@ body[data-view="onboarding"] .nav { display: none; }
 .chip { border: 1px solid var(--line); background: var(--card-2); border-radius: 999px; padding: 8px 14px; cursor: pointer; font-weight: 700; min-height: 40px; }
 .chip[aria-pressed="true"] { background: var(--gold); color: #1a1206; border-color: transparent; }
 .field { display: grid; gap: 4px; font-size: .88rem; color: var(--muted); margin: 10px 0; }
-.field input, .field select, .admin-skill input, .admin-skill select, .w-row select, .w-row input {
+.field input, .friend-add input, .p-task input, .p-task select, .field select, .admin-skill input, .admin-skill select, .w-row select, .w-row input {
   width: 100%; background: #0f0d0b; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; color: var(--text); min-height: 44px; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; }
 .row2 { display: flex; gap: 10px; flex-wrap: wrap; } .row2 > .field { flex: 1 1 120px; } .row2 > .grow { flex: 3 1 200px; }
@@ -162,3 +162,18 @@ body[data-view="onboarding"] .nav { display: none; }
 .toast.show { opacity: 1; transform: none; }
 .toast-action { background: none; border: 0; color: var(--gold); font-weight: 800; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Līga: boards, friends, mentor programs */
+.seg { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.small-seg .chip { padding: 6px 11px; min-height: 34px; font-size: .85rem; }
+.rank { display: grid; grid-template-columns: 2.2em 1fr auto auto; align-items: center; gap: 10px; padding: 10px 6px; border-top: 1px solid var(--line); }
+.rank.me { background: rgba(214, 160, 60, .12); border-radius: 10px; }
+.pos-n { text-align: center; font-weight: 800; }
+.r-name { display: grid; }
+.friend-add { display: flex; gap: 8px; margin-top: 12px; }
+.friend-add input { flex: 1; text-transform: uppercase; }
+.code { letter-spacing: .12em; color: var(--gold); }
+.program { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 10px 0; }
+.program ul { margin: 6px 0 10px; padding-left: 18px; }
+.p-task { border-top: 1px solid var(--line); padding: 8px 0; display: grid; gap: 6px; }
+.p-task .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

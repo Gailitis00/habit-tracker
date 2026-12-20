@@ -4,6 +4,7 @@ import { esc, openModal, toast } from '../dom.js';
 import { AREAS } from '../../core/config.js';
 import { setConfig, resetConfig } from '../../core/store.js';
 import { minutesText } from '../ui.js';
+import * as cloud from '../../services/cloud.js';
 
 let draft = null;
 let dirty = false;
@@ -19,13 +20,19 @@ const RULES = [
   ['overallXpGrowth', 'Katrs nākamais kopējais līmenis prasa ×', 0.01],
   ['mentorMinLevel', 'Kopējais līmenis mentora programmai', 1],
   ['mentorSharePercent', 'Mentora daļa no dalībnieku bonusa XP (%)', 1],
+  ['mentorBaseParticipants', 'Dalībnieki mentoram minimālajā līmenī', 1],
+  ['mentorParticipantsPerLevel', '+ dalībnieki par katru nākamo līmeni', 1],
+  ['mentorBaseTasks', 'Uzdevumi mentoram minimālajā līmenī', 1],
+  ['mentorLevelsPerTask', '+1 uzdevums ik pēc N līmeņiem', 1],
 ];
 const TASK_TYPES = { habitDays: 'Ieradums N dienās', areaMinutes: 'Minūtes jomā (kopā)', dayMinutes: 'X min jomā N dienās', totalXp: 'Kopējais XP' };
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'x';
 const uniqueId = (list, base) => { let id = slug(base), i = 2; while (list.some(x => x.id === id)) id = `${slug(base)}-${i++}`; return id; };
 
 export function render(state, el) {
-  if (!state.profile.admin) { el.innerHTML = '<p>Ieslēdz administratora režīmu profilā.</p>'; return; }
+  if (cloud.enabled ? !cloud.isAdmin() : !state.profile.admin) {
+    el.innerHTML = `<p class="card">${cloud.enabled ? 'Iestatījumus var mainīt tikai administratora Google konts.' : 'Ieslēdz administratora režīmu profilā.'}</p>`; return;
+  }
   if (!draft || !dirty) draft = structuredClone(state.config);
   const c = draft;
   const skillOpts = sel => c.skills.map(s => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${s.icon} ${esc(s.name)}</option>`).join('');

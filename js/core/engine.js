@@ -285,6 +285,36 @@ export function claimTask(state, task, today) {
   return { gains, levelUps };
 }
 
+// ------------------------------------------------------------------ mentors
+/** How many participants and tasks a mentor of this overall level may have. */
+export function mentorLimits(level, rules) {
+  const above = Math.max(0, level - rules.mentorMinLevel);
+  return {
+    allowed: level >= rules.mentorMinLevel,
+    participants: rules.mentorBaseParticipants + above * rules.mentorParticipantsPerLevel,
+    tasks: rules.mentorBaseTasks + Math.floor(above / Math.max(1, rules.mentorLevelsPerTask)),
+  };
+}
+
+/** The area a task trains, or null when it covers everything. */
+export function taskArea(state, task) {
+  return task.area || (task.habit ? habitArea(state, task.habit) : null);
+}
+
+/** XP shared by a mentor's participant. */
+export function mentorShare(task, rules) {
+  return Math.round(task.rewardXp * rules.mentorSharePercent / 100);
+}
+
+/** Give XP to an area's skills (or all skills) in equal parts. */
+export function grantXp(state, today, areaId, amount) {
+  if (amount <= 0) return { gains: {}, levelUps: [] };
+  const ids = state.config.skills.filter(s => !areaId || s.area === areaId).map(s => s.id);
+  const w = {}; ids.forEach(id => { w[id] = 1; });
+  const gains = distribute(w, amount);
+  return { gains, levelUps: applyGains(state, today, gains) };
+}
+
 // ------------------------------------------------------------------ new state
 export function newState(config) {
   return { version: 6, profile: null, config: structuredClone(config), skills: {}, logs: [], days: {}, claimed: {}, lastProcessed: null };

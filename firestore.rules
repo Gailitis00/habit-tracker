@@ -1,0 +1,47 @@
+rules_version = '2';
+// Ieradumu Varonis. Paste into Firebase console → Firestore → Rules.
+// Replace ADMIN@gmail.com with the admin's Google e-mail (same as js/firebase-config.js).
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function me(uid) { return signedIn() && request.auth.uid == uid; }
+    function admin() { return signedIn() && request.auth.token.email == 'ADMIN@gmail.com' && request.auth.token.email_verified; }
+
+    // Full game state: only its owner.
+    match /users/{uid} {
+      allow read, write: if me(uid);
+    }
+
+    // Public card used by the leaderboards and friend codes.
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow write: if me(uid)
+        && request.resource.data.name is string && request.resource.data.name.size() <= 24
+        && request.resource.data.friends is list && request.resource.data.friends.size() <= 100;
+    }
+
+    // Skills, habits, time limits, tasks and rules.
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
+    // Mentor programs.
+    match /programs/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.mentorUid == request.auth.uid
+        && request.resource.data.participants.size() == 0;
+      allow delete: if signedIn() && (resource.data.mentorUid == request.auth.uid || admin());
+      // the mentor edits everything except participants and earned XP
+      allow update: if signedIn() && resource.data.mentorUid == request.auth.uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['mentorUid', 'participants', 'earned']);
+      // anyone else may only join or leave (themselves) and add the mentor's share
+      allow update: if signedIn() && resource.data.mentorUid != request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participants', 'earned'])
+        && request.resource.data.participants.size() <= resource.data.maxParticipants
+        && (resource.data.participants.hasAny([request.auth.uid]) || request.resource.data.participants.hasAny([request.auth.uid]))
+        && request.resource.data.participants.toSet().difference(resource.data.participants.toSet()).hasOnly([request.auth.uid])
+        && resource.data.participants.toSet().difference(request.resource.data.participants.toSet()).hasOnly([request.auth.uid]);
+    }
+  }
+}

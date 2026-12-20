@@ -41,4 +41,15 @@ t('tasks', () => {
   const fam = DEFAULT_CONFIG.tasks.find(x => x.id === 'w-family'); assert.equal(E.taskProgress(st, fam, today).done, false);
 });
 t('week growth', () => { const st = E.newState(DEFAULT_CONFIG); E.logHabit(st, 'read', 10, '2026-12-15'); const g = E.weekGrowth(st, '2026-12-14'); assert.equal(g.intellectual, 20); assert.equal(g.total, 20); });
+t('mentors', () => {
+  const s = E.newState(DEFAULT_CONFIG); const R = s.config.rules;
+  assert.deepEqual(E.mentorLimits(19, R), { allowed: false, participants: 5, tasks: 2 });
+  assert.deepEqual(E.mentorLimits(26, R), { allowed: true, participants: 11, tasks: 4 });
+  assert.equal(E.mentorShare({ rewardXp: 150 }, R), 15);
+  const r = E.grantXp(s, '2026-12-20', 'emotional', 40);
+  assert.equal(Object.values(r.gains).reduce((a, b) => a + b, 0), 40);
+  assert.ok(Object.keys(r.gains).every(id => E.areaOf(s, id) === 'emotional'));
+  assert.equal(E.taskArea(s, { habit: 'gym' }), 'physical');
+});
 console.log(pass, 'passed');
+
