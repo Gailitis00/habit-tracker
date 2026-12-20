@@ -16,7 +16,7 @@ Firebase bezmaksas plāns (Spark) ir pietiekams.
 ## 3. Izveido datubāzi
 1. **Build → Firestore Database → Create database**. Atrašanās vieta: `eur3 (europe-west)`. Sāc **production mode**.
 2. Cilnē **Rules** ielīmē faila `firestore.rules` saturu.
-3. Tajā aizvieto `ADMIN@gmail.com` ar savu Google e-pastu → **Publish**.
+3. Administratora e-pasts tur jau ir ierakstīts → **Publish**.
 
 ## 4. Ieliec atslēgas lietotnē
 1. **Project settings** (zobrats) → **Your apps** → ikona `</>` (Web) → nosaukums `varonis` → **Register app**.
@@ -29,7 +29,7 @@ export const FIREBASE_CONFIG = {
   projectId: 'ieradumu-varonis',
   appId: '1:...:web:...',
 };
-export const ADMIN_EMAIL = 'tavs.epasts@gmail.com';
+export const ADMIN_EMAIL = 'zxc000555333@gmail.com'; // jau ierakstīts
 ```
 
 Šīs vērtības nav slepenas. Tās drīkst būt publiskā repozitorijā, jo datus aizsargā `firestore.rules`.
