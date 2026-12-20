@@ -6,25 +6,48 @@ import { DEFAULT_CONFIG } from './config.js';
 import * as E from './engine.js';
 import { todayKey } from './dates.js';
 
-const KEY = 'state-v6';
+// Each Google account has its own saved state ('state-v6:<uid>').
+// Without accounts (no Firebase config) the app uses one local save ('state-v6').
+const LOCAL_KEY = 'state-v6';
+const keyFor = uid => `${LOCAL_KEY}:${uid}`;
 const storage = createStorage();
 const listeners = new Set();
 let state = null;
 let saveTimer = null;
+let pending = null;
+let currentKey = null;      // null = signed out: nothing is saved
 
 export const getState = () => state;
 export const onChange = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = info => listeners.forEach(fn => fn(info));
 
-export async function load() {
+/** Load the local save (accounts off), or start signed out with an empty state (accounts on). */
+export async function load({ accounts = false } = {}) {
   await storage.init();
-  const rec = await storage.get('meta', KEY);
-  state = rec?.value || E.newState(DEFAULT_CONFIG);
+  storage.requestPersistence?.();
+  return accounts ? useState(null, null) : readKey(LOCAL_KEY);
+}
+
+/** Switch to a Google account's own progress (uid), or to nothing when signed out (null). */
+export async function switchUser(uid) {
+  await flushSave();
+  if (uid) await readKey(keyFor(uid)); else useState(null, null);
+  emit({ account: true, remote: true });
+  return state;
+}
+
+async function readKey(key) {
+  const rec = await storage.get('meta', key);
+  return useState(rec?.value || null, key);
+}
+
+function useState(saved, key) {
+  currentKey = key;
+  state = saved || E.newState(DEFAULT_CONFIG);
   // new default skills/habits/tasks added in a later version reach old saves
   // only if the admin has not customised the config
   if (!state.configEdited) state.config = structuredClone(DEFAULT_CONFIG);
   withDefaultRules(state.config);
-  storage.requestPersistence?.();
   return state;
 }
 
@@ -48,7 +71,14 @@ function withDefaultRules(config) {
 
 export function save() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => storage.put('meta', { key: KEY, value: state }), 150);
+  if (!currentKey) return;
+  const key = currentKey, value = state;
+  pending = () => storage.put('meta', { key, value });
+  saveTimer = setTimeout(() => { saveTimer = null; pending = null; storage.put('meta', { key, value }); }, 150);
+}
+async function flushSave() {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; await pending?.(); }
+  pending = null;
 }
 
 /** Run a change, save, redraw. */
@@ -101,4 +131,4 @@ export function importJson(text) {
   if (!data || data.version !== 6 || !data.skills || !data.config) throw new Error('Šis fails nav no šīs lietotnes versijas.');
   state = data; save(); emit({});
 }
-export async function wipe() { state = E.newState(DEFAULT_CONFIG); await storage.put('meta', { key: KEY, value: state }); emit({}); }
+export async function wipe() { state = E.newState(DEFAULT_CONFIG); if (currentKey) await storage.put('meta', { key: currentKey, value: state }); emit({}); }
