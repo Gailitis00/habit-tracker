@@ -34,6 +34,15 @@ function withDefaultRules(config) {
   // 6.2: "go to bed on time" became a done-only habit
   const sleep = config.habits.find(h => h.id === 'sleep');
   if (sleep && !sleep.mode) Object.assign(sleep, { mode: 'done', xpDone: 30 });
+  // 6.3: the "Pateicība" skill was removed; its share goes to "Miers"
+  if (config.skills.some(s => s.id === 'gratitude')) {
+    config.skills = config.skills.filter(s => s.id !== 'gratitude');
+    for (const h of config.habits) {
+      if (!h.skills.some(s => s.id === 'gratitude')) continue;
+      const w = {}; h.skills.forEach(s => { const id = s.id === 'gratitude' ? 'calm' : s.id; w[id] = (w[id] || 0) + s.w; });
+      h.skills = Object.entries(w).map(([id, v]) => ({ id, w: Math.round(v * 100) / 100 }));
+    }
+  }
   return config;
 }
 
@@ -74,6 +83,9 @@ export function replaceState(data) {
   withDefaultRules(state.config);
   save(); emit({ remote: true });
 }
+/** Admin: add (or with a negative amount, take away) XP: target = 'overall', an area id or a skill id. */
+export const adjustXp = (target, amount) => act(s => E.adjustXp(s, target, amount));
+
 /** XP a mentor collects from their participants' claimed tasks. */
 export const grantMentorXp = (programId, area, amount) => act(s => {
   s.mentorCollected ||= {};

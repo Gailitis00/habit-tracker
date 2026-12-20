@@ -2,7 +2,7 @@
 // When you change any file, raise CACHE_VERSION (and APP_VERSION in js/version.js).
 // If you add a new file, add it to APP_FILES too.
 
-const CACHE_VERSION = 'v6.2.0';
+const CACHE_VERSION = 'v6.3.0';
 const CACHE_NAME = `ieradumu-varonis-${CACHE_VERSION}`;
 
 const APP_FILES = [

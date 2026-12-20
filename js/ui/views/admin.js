@@ -2,11 +2,13 @@
 // Changes are made on a draft and applied with "Saglabāt".
 import { esc, openModal, toast } from '../dom.js';
 import { AREAS, HABIT_MODES } from '../../core/config.js';
-import { setConfig, resetConfig } from '../../core/store.js';
+import { setConfig, resetConfig, adjustXp } from '../../core/store.js';
+import * as E from '../../core/engine.js';
 import { minutesText } from '../ui.js';
 import * as cloud from '../../services/cloud.js';
 
 let draft = null;
+let xpStep = 100;     // amount for the "my experience" +/- buttons
 let dirty = false;
 
 const RULES = [
@@ -44,6 +46,8 @@ export function render(state, el) {
   el.innerHTML = `<h1 class="page-title">Administrators</h1>
   <div class="admin-bar ${dirty ? 'show' : ''}"><span>Ir nesaglabātas izmaiņas</span><button class="btn" id="discard">Atmest</button><button class="btn primary" id="save">Saglabāt</button></div>
 
+  ${myXp(state)}
+
   <section class="card"><h2>Ieradumi un laika limiti</h2>
     <div class="admin-list">${c.habits.map((h, i) => `<button class="admin-row" data-habit="${i}"><span>${h.icon}</span><b>${esc(h.name)}</b><small>${habitSummary(h)}</small></button>`).join('')}</div>
     <button class="btn" id="add-habit">＋ Jauns ieradums</button></section>
@@ -68,6 +72,11 @@ export function render(state, el) {
 
   const changed = () => { dirty = true; el.querySelector('.admin-bar').classList.add('show'); };
   const rerender = () => { dirty = true; render(state, el); };
+  el.querySelector('#xp-step').addEventListener('change', e => { xpStep = Math.max(1, Math.round(Number(e.target.value) || 0)); e.target.value = xpStep; });
+  el.querySelectorAll('[data-adj]').forEach(b => b.addEventListener('click', () => {
+    const [target, sign] = b.dataset.adj.split(':');
+    adjustXp(target, sign === '-' ? -xpStep : xpStep);
+  }));
 
   el.querySelectorAll('[data-rule]').forEach(inp => inp.addEventListener('change', () => { c.rules[inp.dataset.rule] = Number(inp.value); changed(); }));
   el.querySelectorAll('[data-skill-icon]').forEach(inp => inp.addEventListener('change', () => { c.skills[inp.dataset.skillIcon].icon = inp.value; changed(); }));
@@ -92,6 +101,21 @@ export function render(state, el) {
   el.querySelector('#save').addEventListener('click', () => { setConfig(structuredClone(c)); dirty = false; toast('Saglabāts'); });
   el.querySelector('#discard').addEventListener('click', () => { dirty = false; render(state, el); });
   el.querySelector('#reset').addEventListener('click', () => { resetConfig(); dirty = false; toast('Atjaunoti sākotnējie iestatījumi'); });
+}
+
+// Admin's own experience: add or take away XP on any level, applied at once.
+function myXp(state) {
+  const ov = E.overall(state);
+  const row = (target, label, level, indent = '') => `<div class="xp-row ${indent}"><span>${label}</span><b>${level}</b>
+    <button class="btn" data-adj="${target}:-" aria-label="Atņemt ${label}">−</button><button class="btn" data-adj="${target}:+" aria-label="Pielikt ${label}">+</button></div>`;
+  return `<section class="card"><h2>Mana pieredze</h2>
+    <p class="muted small">Pieliek vai atņem pieredzi tavam tēlam uzreiz. Jomai un kopējam līmenim tā sadalās vienādi starp prasmēm. Līgās tas neparādās.</p>
+    <label class="field">Cik XP vienā spiedienā<input id="xp-step" type="number" min="1" step="10" value="${xpStep}"></label>
+    <div class="xp-list">
+      ${row('overall', 'Kopējais līmenis', ov.level)}
+      ${AREAS.map(a => row(a.id, a.name, E.areaLevel(state, a.id).level) + state.config.skills.filter(s => s.area === a.id)
+        .map(s => row(s.id, `${s.icon} ${esc(s.name)}`, E.skillState(state, s.id).level, 'sub')).join('')).join('')}
+    </div></section>`;
 }
 
 function habitSummary(h) {
