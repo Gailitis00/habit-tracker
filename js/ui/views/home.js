@@ -52,13 +52,10 @@ export function render(state, el) {
     <div class="stage-top">${ring({ level: ov.level, progress: ov.xp / ov.need, color: OVERALL_COLOR, label: 'Kopējais līmenis', change: E.dayChange(state, t), size: 118 })}</div>
     <div class="stage-body">
       <div class="stage-side">${areaRing('physical')}${areaRing('intellectual')}</div>
-      <div class="stage-hero">${renderPortrait({ sex: state.profile.sex, plain: true })}</div>
+      <div class="stage-hero" role="img" aria-label="Tavs tēls šodien: ${md.physical.label.toLowerCase()}, ${md.intellectual.label.toLowerCase()}, ${md.emotional.label.toLowerCase()}">${renderPortrait({ sex: state.profile.sex, plain: true, mood: { physical: md.physical.level, intellectual: md.intellectual.level, emotional: md.emotional.level } })}</div>
       <div class="stage-side">${areaRing('emotional')}</div>
     </div>
   </section>
-  <section class="mood" aria-label="Kā tavs tēls jūtas šodien">
-    ${AREAS.map(a => `<div class="mood-item" style="--c:${a.color}"><b>${md[a.id].label}</b><span>${a.short}</span></div>`).join('')}
-  </section>
-  <p class="bubble">${esc(bubble(md))}</p>
+  <p class="say">“${esc(bubble(md))}”</p>
   <a class="btn primary big" href="#/log">Ko darīsim kopā?</a>`;
 }
