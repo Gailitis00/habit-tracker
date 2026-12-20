@@ -3,10 +3,17 @@
 // This file is only the starting point for a new install.
 
 export const AREAS = [
-  { id: 'physical', name: 'Fiziskās spējas', icon: '💪', color: '#e2725b' },
-  { id: 'intellectual', name: 'Intelektuālās spējas', icon: '🧠', color: '#5b9be2' },
-  { id: 'emotional', name: 'Emocionālās spējas', icon: '❤️', color: '#d6a03c' },
+  { id: 'physical', name: 'Fiziskās spējas', short: 'Fiziskās', icon: '💪', color: '#f2683c' },
+  { id: 'intellectual', name: 'Intelektuālās spējas', short: 'Intelektuālās', icon: '🧠', color: '#3e8ef7' },
+  { id: 'emotional', name: 'Emocionālās spējas', short: 'Emocionālās', icon: '❤️', color: '#e5468f' },
 ];
+export const OVERALL_COLOR = '#e3b341';
+// Habit types the admin can choose: log time, log an amount, or just mark it done.
+export const HABIT_MODES = {
+  time: 'Laiks (minūtes vai stundas)',
+  count: 'Daudzums (piem., glāzes, lapas)',
+  done: 'Tikai atzīme "izdarīts"',
+};
 
 export const DEFAULT_CONFIG = {
   version: 1,
@@ -22,6 +29,10 @@ export const DEFAULT_CONFIG = {
     decayMinLevel: 5,          // levels never drop below this one
     decayLookbackDays: 14,     // "one active day" = average of the active days in this window
     decayMinPerDay: 5,         // smallest decay per inactive day once a skill has XP
+    // Area levels (the three rings on the home screen) from the XP of the area's skills
+    areaXpBase: 200,
+    areaXpGrowth: 1.12,
+    maxMinutesPerLog: 240,     // one log can't be longer than 4 hours
     mentorMinLevel: 20,        // overall level needed to create a mentor program
     mentorSharePercent: 10,    // mentors get this % of the bonus XP their students earn
     mentorBaseParticipants: 5, // participants a level-20 mentor can accept
@@ -43,8 +54,10 @@ export const DEFAULT_CONFIG = {
     { id: 'discipline', area: 'emotional', name: 'Pašdisciplīna', icon: '🛡️' },
     { id: 'gratitude', area: 'emotional', name: 'Pateicība', icon: '🙏' },
   ],
-  // Predefined habits. xpPerMin = XP for each minute logged.
-  // maxMinutesPerDay = time limit per day (more time can be logged but gives no XP).
+  // Predefined habits. mode: 'time' (default) | 'count' | 'done'.
+  //  time:  xpPerMin = XP per minute, maxMinutesPerDay = daily limit (more gives no XP)
+  //  count: unit, xpPerUnit, maxPerDay
+  //  done:  xpDone, once a day
   // skills = where the XP goes; weights are shares and should add up to 1.
   habits: [
     { id: 'gym', name: 'Spēka treniņš', icon: '🏋️', xpPerMin: 2, maxMinutesPerDay: 120, skills: [{ id: 'strength', w: 0.8 }, { id: 'discipline', w: 0.2 }] },
@@ -52,7 +65,8 @@ export const DEFAULT_CONFIG = {
     { id: 'walk', name: 'Pastaiga', icon: '🚶', xpPerMin: 1, maxMinutesPerDay: 120, skills: [{ id: 'endurance', w: 0.5 }, { id: 'calm', w: 0.5 }] },
     { id: 'stretch', name: 'Stiepšanās / joga', icon: '🤸', xpPerMin: 2, maxMinutesPerDay: 60, skills: [{ id: 'flexibility', w: 0.7 }, { id: 'calm', w: 0.3 }] },
     { id: 'cook', name: 'Veselīga ēdiena gatavošana', icon: '🥗', xpPerMin: 1, maxMinutesPerDay: 90, skills: [{ id: 'health', w: 1 }] },
-    { id: 'sleep', name: 'Laicīgi gulēt (pirms 23:00)', icon: '😴', xpPerMin: 0.1, maxMinutesPerDay: 540, skills: [{ id: 'health', w: 0.6 }, { id: 'discipline', w: 0.4 }] },
+    { id: 'sleep', name: 'Laicīgi gulēt (pirms 23:00)', icon: '😴', mode: 'done', xpDone: 30, skills: [{ id: 'health', w: 0.6 }, { id: 'discipline', w: 0.4 }] },
+    { id: 'water', name: 'Izdzert glāzi ūdens', icon: '💧', mode: 'count', unit: 'glāzes', xpPerUnit: 3, maxPerDay: 8, skills: [{ id: 'health', w: 1 }] },
     { id: 'read', name: 'Lasīt grāmatu', icon: '📚', xpPerMin: 2, maxMinutesPerDay: 120, skills: [{ id: 'knowledge', w: 0.8 }, { id: 'focus', w: 0.2 }] },
     { id: 'study', name: 'Mācīties / kurss', icon: '🎓', xpPerMin: 2, maxMinutesPerDay: 180, skills: [{ id: 'knowledge', w: 0.6 }, { id: 'focus', w: 0.4 }] },
     { id: 'deepwork', name: 'Dziļais darbs bez telefona', icon: '🎯', xpPerMin: 1.5, maxMinutesPerDay: 240, skills: [{ id: 'focus', w: 0.7 }, { id: 'discipline', w: 0.3 }] },

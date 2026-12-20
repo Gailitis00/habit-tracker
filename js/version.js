@@ -1,2 +1,2 @@
 // Shown in Profils. When you change the app, raise this AND CACHE_VERSION in sw.js.
-export const APP_VERSION = '6.1.0';
+export const APP_VERSION = '6.2.0';

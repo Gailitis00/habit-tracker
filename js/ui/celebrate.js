@@ -1,14 +1,25 @@
-// Level-up message (one at a time).
-import { openModal } from './dom.js';
-import { skillLabel } from './ui.js';
+// Level-up messages. The overall level gets a full-screen moment;
+// a single skill levelling up is a short note, so logging stays quick.
+import { openModal, toast } from './dom.js';
+import { OVERALL_COLOR } from '../core/config.js';
 
 const queue = [];
 let open = false;
 
+function bigRing(level) {
+  const c = 2 * Math.PI * 44;
+  return `<svg class="lvl-ring" viewBox="0 0 100 100" aria-hidden="true" style="--c:${OVERALL_COLOR}">
+    <circle cx="50" cy="50" r="44" class="ring-track"/><circle cx="50" cy="50" r="44" class="ring-fill" stroke-dasharray="${c} ${c}"/>
+    <text x="50" y="50" class="ring-num">${level}</text></svg>`;
+}
+
 export function celebrate(state, { skillId, level, overall }) {
-  queue.push(overall
-    ? `<div class="celebrate"><div class="big">🏆</div><h2>Kopējais līmenis ${level}!</h2><p class="muted">Tavs tēls kļūst arvien spēcīgāks.</p><button class="btn primary" data-close>Turpināt</button></div>`
-    : `<div class="celebrate"><div class="big">⬆️</div><h2>${skillLabel(state, skillId)}: ${level}. līmenis</h2><p class="muted">Turpini tāpat, lai tas nekristu.</p><button class="btn primary" data-close>Turpināt</button></div>`);
+  if (!overall) {
+    const s = state.config.skills.find(x => x.id === skillId);
+    toast(`${s ? s.name : skillId}: ${level}. līmenis`);
+    return;
+  }
+  queue.push(`<div class="celebrate"><p class="celebrate-kicker">Jauns līmenis</p>${bigRing(level)}<h2>Kopējais līmenis ${level}</h2><button class="btn primary big" data-close>Turpināt</button></div>`);
   next();
 }
 

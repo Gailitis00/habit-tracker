@@ -1,5 +1,6 @@
 // Illustrated character portraits (head and shoulders) for Ieradumu Varonis.
-// renderPortrait({ sex: 'm' | 'f', skin, hair, ring }) returns an <svg> string.
+// renderPortrait({ sex: 'm' | 'f', skin, hair, ring, plain }) returns an <svg> string.
+// plain: no background and no gold ring (the home screen draws its own).
 // The look is fixed: it does not change with skills.
 
 let uid = 0;
@@ -28,8 +29,8 @@ export function renderPortrait(opts = {}) {
     <linearGradient id="${id}-hood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0d0d10"/><stop offset=".6" stop-color="#17171b"/><stop offset="1" stop-color="#22201e"/></linearGradient>
     <radialGradient id="${id}-skin" cx="62%" cy="38%" r="70%"><stop offset="0" stop-color="${mix(skin, '#ffe2c4', 0.25)}"/><stop offset=".6" stop-color="${skin}"/><stop offset="1" stop-color="${mix(skin, '#2a1408', 0.35)}"/></radialGradient>
   </defs>
-  <rect width="400" height="440" fill="url(#${id}-bg)"/>
-  <circle cx="205" cy="178" r="152" fill="none" stroke="url(#${id}-ring)" stroke-width="3.5" filter="url(#${id}-glow)"/>
+  ${opts.plain ? '' : `<rect width="400" height="440" fill="url(#${id}-bg)"/>
+  <circle cx="205" cy="178" r="152" fill="none" stroke="url(#${id}-ring)" stroke-width="3.5" filter="url(#${id}-glow)"/>`}
   <g transform="translate(200 452) scale(1.08) translate(-200 -440)">${body}</g>
 </svg>`;
 }

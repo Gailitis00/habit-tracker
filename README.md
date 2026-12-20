@@ -1,5 +1,7 @@
 # Ieradumu Varonis 6
 
+**6.2:** vienkāršs dizains (IBM Plex Sans, taisni stūri, bez krāsu pārejām). Sākumā tēls ar četriem līmeņu apļiem: kopējais augšā, fiziskās, intelektuālās un emocionālās spējas apkārt, katram bultiņa pret vakardienu. Reģistrēšanā slīdnis ar lodziņu, minūtes vai stundas, līdz 4 h vienā reizē. Ieradumam administrators izvēlas veidu: laiks, daudzums vai tikai "izdarīts". Tēlu un vārdu izvēlas tikai sākumā, un vārds ir unikāls.
+
 **Versija 6 ir jauna lietotne.** Veikals, monētas, rāmji, pūķis, sliktie ieradumi un vecie līmeņi ir izņemti.
 Tagad ir:
 - tēls (vīrietis vai sieviete) un 3 jomas: fiziskās, intelektuālās un emocionālās spējas, katrā prasmes ar savu līmeni un XP, kā arī kopējais līmenis;
