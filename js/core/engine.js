@@ -335,6 +335,52 @@ export function dayChange(state, today, areaId = null) {
   return net(state, today, f).gain - net(state, addDays(today, -1), f).decay;
 }
 
+// ------------------------------------------------------------------ random tasks
+function hashStr(str) { let h = 2166136261; for (const c of str) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function seeded(seed) { let a = seed; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/**
+ * This player's tasks for the current week or month: a random pick from the
+ * archive (config.tasks) that is the same all period long and changes with the next one.
+ */
+export function activeTasks(state, period, today) {
+  const rules = state.config.rules;
+  const n = period === 'week' ? rules.weeklyTaskCount ?? 4 : rules.monthlyTaskCount ?? 2;
+  const pool = state.config.tasks.filter(t => t.period === period).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const who = state.profile ? `${state.profile.createdAt || ''}|${state.profile.name || ''}` : '';
+  const rnd = seeded(hashStr(`${who}|${period}|${periodStart(period, today)}`));
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  return pool.slice(0, Math.max(0, n));
+}
+
+// ------------------------------------------------------------------ mood
+/** Minutes spent today in an area; a count or "done" log counts as moodMinutesPerMark minutes. */
+export function areaMinutesOn(state, areaId, date) {
+  const per = state.config.rules.moodMinutesPerMark ?? 15;
+  return state.logs.filter(l => l.date === date && habitArea(state, l.habitId) === areaId)
+    .reduce((a, l) => a + (l.minutes > 0 ? l.minutes : (l.count || l.done) ? per : 0), 0);
+}
+
+export const MOODS = {
+  physical: ['Noguris', 'Izgulējies', 'Enerģisks'],
+  intellectual: ['Garlaikojas', 'Zinātkārs', 'Iedvesmots'],
+  emotional: ['Noskumis', 'Neitrāls', 'Priecīgs'],
+};
+const MOOD_KEY = { physical: 'Physical', intellectual: 'Intellectual', emotional: 'Emotional' };
+
+/** How the character feels today in each area: { physical: { level 0..2, label, minutes }, ... } */
+export function mood(state, today) {
+  const r = state.config.rules, out = {};
+  for (const id of Object.keys(MOODS)) {
+    const k = MOOD_KEY[id], m = areaMinutesOn(state, id, today);
+    const level = m >= (r[`mood${k}High`] ?? 45) ? 2 : m >= (r[`mood${k}Low`] ?? 15) ? 1 : 0;
+    out[id] = { level, label: MOODS[id][level], minutes: m };
+  }
+  // a good night's sleep alone is enough not to be tired
+  if (out.physical.level === 0 && state.logs.some(l => l.date === today && l.habitId === 'sleep')) Object.assign(out.physical, { level: 1, label: MOODS.physical[1] });
+  return out;
+}
+
 // ------------------------------------------------------------------ admin
 /**
  * Admin tool: add or remove XP directly. target = 'overall' (all skills),

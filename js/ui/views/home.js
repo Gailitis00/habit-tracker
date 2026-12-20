@@ -27,9 +27,21 @@ export function ring({ level, progress, color, label, change, size = 92, href })
   </${tag}>`;
 }
 
+// What the character says: an invitation to do something together, for the weakest area.
+const ASK = {
+  physical: ['Esmu noguris. Izkustamies kopā?', 'Vēl nedaudz kustības, un būšu pilns enerģijas!'],
+  intellectual: ['Man garlaicīgi. Palasām vai iemācāmies ko jaunu?', 'Vēl mazliet, un prāts būs pavisam ass.'],
+  emotional: ['Jūtos noskumis. Pavadām laiku ar tuviem cilvēkiem?', 'Vēl mazliet laika sev un tuviem, un būšu priecīgs.'],
+};
+function bubble(md) {
+  for (const lvl of [0, 1]) for (const id of ['physical', 'emotional', 'intellectual']) if (md[id].level === lvl) return ASK[id][lvl];
+  return 'Šodien esam lieliskā formā! Paldies, ka darīji to kopā ar mani.';
+}
+
 export function render(state, el) {
   const t = today();
   const ov = E.overall(state);
+  const md = E.mood(state, t);
   const areaRing = id => {
     const a = AREAS.find(x => x.id === id), lv = E.areaLevel(state, id);
     return ring({ level: lv.level, progress: lv.progress, color: a.color, label: a.short, change: E.dayChange(state, t, id), href: '#/skills' });
@@ -44,5 +56,9 @@ export function render(state, el) {
       <div class="stage-side">${areaRing('emotional')}</div>
     </div>
   </section>
-  <a class="btn primary big" href="#/log">Reģistrēt ieradumu</a>`;
+  <section class="mood" aria-label="Kā tavs tēls jūtas šodien">
+    ${AREAS.map(a => `<div class="mood-item" style="--c:${a.color}"><b>${md[a.id].label}</b><span>${a.short}</span></div>`).join('')}
+  </section>
+  <p class="bubble">${esc(bubble(md))}</p>
+  <a class="btn primary big" href="#/log">Ko darīsim kopā?</a>`;
 }

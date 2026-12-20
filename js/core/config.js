@@ -17,6 +17,7 @@ export const HABIT_MODES = {
 
 export const DEFAULT_CONFIG = {
   version: 1,
+  tasksVersion: 2,
   rules: {
     // XP needed to go from skill level L to L+1: round(base * growth^(L-1))
     skillXpBase: 100,
@@ -35,6 +36,15 @@ export const DEFAULT_CONFIG = {
     maxMinutesPerLog: 240,     // one log can't be longer than 4 hours
     mentorMinLevel: 20,        // overall level needed to create a mentor program
     mentorSharePercent: 10,    // mentors get this % of the bonus XP their students earn
+    weeklyTaskCount: 4,        // random weekly tasks each player gets
+    monthlyTaskCount: 2,       // random monthly challenges each player gets
+    // How the character feels today (home screen), from today's minutes in each area.
+    // Below "low" = first mood, from "low" = second, from "high" = third.
+    // Habits logged as a count or "done" count as moodMinutesPerMark minutes.
+    moodPhysicalLow: 15, moodPhysicalHigh: 45,
+    moodIntellectualLow: 15, moodIntellectualHigh: 45,
+    moodEmotionalLow: 10, moodEmotionalHigh: 30,
+    moodMinutesPerMark: 15,
     mentorTaskXpWeek: 100,     // XP for a mentor's weekly task (set by the admin, not the mentor)
     mentorTaskXpMonth: 300,    // XP for a mentor's monthly task
     mentorBaseParticipants: 5, // participants a level-20 mentor can accept
@@ -84,12 +94,49 @@ export const DEFAULT_CONFIG = {
   //  type 'areaMinutes': log `minutes` in one area (a whole period total)
   //  type 'dayMinutes':  log `minutes` of one area in a single day, `count` days
   //  type 'totalXp':    earn `xp` XP in total
+  // Task archive. Every player gets their own random pick each period:
+  // rules.weeklyTaskCount weekly tasks and rules.monthlyTaskCount monthly challenges.
   tasks: [
+    // ---- weekly
     { id: 'w-family', period: 'week', type: 'habitDays', habit: 'family', count: 1, rewardXp: 60, title: 'Pavadi kvalitatīvu laiku ar ģimeni' },
     { id: 'w-sport', period: 'week', type: 'dayMinutes', area: 'physical', minutes: 30, count: 3, rewardXp: 120, title: 'Veic 30 min sporta aktivitātes 3 dienas' },
     { id: 'w-read', period: 'week', type: 'areaMinutes', area: 'intellectual', minutes: 120, rewardXp: 80, title: 'Velti prātam 2 stundas' },
     { id: 'w-calm', period: 'week', type: 'habitDays', habit: 'meditate', count: 3, rewardXp: 60, title: 'Meditē 3 dienas' },
-    { id: 'm-xp', period: 'month', type: 'totalXp', xp: 3000, rewardXp: 400, title: 'Mēneša izaicinājums: iegūsti 3000 XP' },
-    { id: 'm-balance', period: 'month', type: 'areaMinutes', area: 'emotional', minutes: 600, rewardXp: 300, title: 'Mēneša izaicinājums: 10 h emocionālajai attīstībai' },
+    { id: 'w-walk', period: 'week', type: 'habitDays', habit: 'walk', count: 4, rewardXp: 60, title: 'Ej pastaigā 4 dienas' },
+    { id: 'w-water', period: 'week', type: 'habitDays', habit: 'water', count: 5, rewardXp: 50, title: 'Dzer ūdeni 5 dienas' },
+    { id: 'w-sleep', period: 'week', type: 'habitDays', habit: 'sleep', count: 4, rewardXp: 70, title: 'Ej gulēt laicīgi 4 vakarus' },
+    { id: 'w-stretch', period: 'week', type: 'habitDays', habit: 'stretch', count: 3, rewardXp: 60, title: 'Izstaipies 3 dienas' },
+    { id: 'w-cook', period: 'week', type: 'habitDays', habit: 'cook', count: 2, rewardXp: 50, title: 'Pagatavo veselīgu ēdienu 2 reizes' },
+    { id: 'w-mind3h', period: 'week', type: 'areaMinutes', area: 'intellectual', minutes: 180, rewardXp: 100, title: 'Velti prātam 3 stundas' },
+    { id: 'w-language', period: 'week', type: 'habitDays', habit: 'language', count: 4, rewardXp: 70, title: 'Mācies valodu 4 dienas' },
+    { id: 'w-deep', period: 'week', type: 'dayMinutes', area: 'intellectual', minutes: 60, count: 2, rewardXp: 90, title: 'Divas dienas ar stundu domāšanas darba' },
+    { id: 'w-friends', period: 'week', type: 'habitDays', habit: 'friends', count: 1, rewardXp: 50, title: 'Satiec draugus' },
+    { id: 'w-journal', period: 'week', type: 'habitDays', habit: 'journal', count: 3, rewardXp: 60, title: 'Raksti dienasgrāmatu 3 dienas' },
+    { id: 'w-nophone', period: 'week', type: 'habitDays', habit: 'nophone', count: 3, rewardXp: 70, title: '3 dienas bez sociālajiem tīkliem' },
+    { id: 'w-heart', period: 'week', type: 'areaMinutes', area: 'emotional', minutes: 150, rewardXp: 90, title: 'Velti 2,5 stundas sev un tuviniekiem' },
+    { id: 'w-run', period: 'week', type: 'habitDays', habit: 'run', count: 2, rewardXp: 70, title: 'Izskrien 2 reizes' },
+    { id: 'w-gym', period: 'week', type: 'habitDays', habit: 'gym', count: 3, rewardXp: 90, title: '3 spēka treniņi' },
+    { id: 'w-xp', period: 'week', type: 'totalXp', xp: 800, rewardXp: 100, title: 'Iegūstiet kopā 800 XP' },
+    { id: 'w-create', period: 'week', type: 'habitDays', habit: 'create', count: 2, rewardXp: 60, title: 'Radošs hobijs 2 reizes' },
+    { id: 'w-active', period: 'week', type: 'dayMinutes', area: 'physical', minutes: 45, count: 4, rewardXp: 120, title: '4 dienas pa 45 min kustības' },
+    // ---- monthly
+    { id: 'm-xp', period: 'month', type: 'totalXp', xp: 3000, rewardXp: 400, title: 'Iegūstiet kopā 3000 XP' },
+    { id: 'm-balance', period: 'month', type: 'areaMinutes', area: 'emotional', minutes: 600, rewardXp: 300, title: '10 stundas emocionālajai attīstībai' },
+    { id: 'm-gym', period: 'month', type: 'habitDays', habit: 'gym', count: 12, rewardXp: 400, title: '12 spēka treniņi' },
+    { id: 'm-run', period: 'month', type: 'habitDays', habit: 'run', count: 10, rewardXp: 350, title: 'Izskrien 10 reizes' },
+    { id: 'm-walk', period: 'month', type: 'habitDays', habit: 'walk', count: 20, rewardXp: 350, title: '20 dienas ar pastaigu' },
+    { id: 'm-sleep', period: 'month', type: 'habitDays', habit: 'sleep', count: 20, rewardXp: 400, title: '20 vakarus laicīgi gulēt' },
+    { id: 'm-water', period: 'month', type: 'habitDays', habit: 'water', count: 25, rewardXp: 300, title: 'Dzer ūdeni 25 dienas' },
+    { id: 'm-read', period: 'month', type: 'habitDays', habit: 'read', count: 15, rewardXp: 400, title: 'Lasi grāmatu 15 dienas' },
+    { id: 'm-language', period: 'month', type: 'habitDays', habit: 'language', count: 15, rewardXp: 350, title: 'Mācies valodu 15 dienas' },
+    { id: 'm-meditate', period: 'month', type: 'habitDays', habit: 'meditate', count: 15, rewardXp: 350, title: 'Meditē 15 dienas' },
+    { id: 'm-family', period: 'month', type: 'habitDays', habit: 'family', count: 8, rewardXp: 400, title: '8 dienas kopā ar ģimeni' },
+    { id: 'm-journal', period: 'month', type: 'habitDays', habit: 'journal', count: 15, rewardXp: 300, title: 'Raksti dienasgrāmatu 15 dienas' },
+    { id: 'm-body20h', period: 'month', type: 'areaMinutes', area: 'physical', minutes: 1200, rewardXp: 450, title: '20 stundas kustībai' },
+    { id: 'm-mind20h', period: 'month', type: 'areaMinutes', area: 'intellectual', minutes: 1200, rewardXp: 450, title: '20 stundas prātam' },
+    { id: 'm-xp5000', period: 'month', type: 'totalXp', xp: 5000, rewardXp: 500, title: 'Iegūstiet kopā 5000 XP' },
+    { id: 'm-deep', period: 'month', type: 'dayMinutes', area: 'intellectual', minutes: 90, count: 10, rewardXp: 450, title: '10 dienas pa 1,5 h prāta darba' },
+    { id: 'm-active', period: 'month', type: 'dayMinutes', area: 'physical', minutes: 30, count: 15, rewardXp: 450, title: '15 dienas pa 30 min kustības' },
+    { id: 'm-nophone', period: 'month', type: 'habitDays', habit: 'nophone', count: 12, rewardXp: 350, title: '12 dienas bez sociālajiem tīkliem' },
   ],
 };

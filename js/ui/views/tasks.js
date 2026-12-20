@@ -18,7 +18,7 @@ function valueText(task, v) {
 export function render(state, el) {
   const t = today();
   const section = (period, title) => {
-    const list = state.config.tasks.filter(x => x.period === period).map(x => ({ ...x, cid: x.id }));
+    const list = E.activeTasks(state, period, t).map(x => ({ ...x, cid: x.id }));
     if (!list.length) return '';
     const end = E.periodEnd(period, t);
     return `<section class="card"><div class="area-head"><h2>${title}</h2><span class="muted small">līdz ${dateText(end)}</span></div>
@@ -49,12 +49,12 @@ export function render(state, el) {
       }).join('')}</section>`;
   }).join('');
   el.innerHTML = `<h1 class="page-title">Uzdevumi</h1>
-  <p class="muted">Izpildīti uzdevumi dod papildu pieredzi tām prasmēm, ar kurām tos izpildīji.</p>
+  <p class="muted">Tev un tavam tēlam katru nedēļu ir jauni uzdevumi, bet katru mēnesi divi lieli izaicinājumi. Izpildiet tos kopā, un tēls saņems papildu pieredzi.</p>
   ${section('week', 'Šīs nedēļas uzdevumi')}
   ${section('month', 'Mēneša izaicinājumi')}
   ${mentorSection()}`;
   el.querySelectorAll('.claim').forEach(b => b.addEventListener('click', () => {
-    const task = state.config.tasks.find(x => x.id === b.dataset.id) || mentorTasks.find(x => x.cid === b.dataset.id);
+    const task = [...E.activeTasks(state, 'week', t), ...E.activeTasks(state, 'month', t)].find(x => x.id === b.dataset.id) || mentorTasks.find(x => x.cid === b.dataset.id);
     const r = claimTask(task);
     if (r) {
       toast(`+${task.rewardXp} XP · ${task.title}`); r.levelUps.forEach(u => celebrate(state, u));
