@@ -8,20 +8,21 @@ import { AREAS, OVERALL_COLOR } from '../../core/config.js';
 import { today } from '../../core/store.js';
 
 const CHANGE_TEXT = { up: 'Šodien vairāk nekā vakar', down: 'Šodien mazāk nekā vakar', same: 'Tāpat kā vakar' };
+const fmtN = n => Math.round(Math.abs(n)).toLocaleString('lv-LV');
 
 /** A level ring: number in the middle, arc = progress to the next level. */
 export function ring({ level, progress, color, label, change, size = 92, href }) {
-  const r = 44, c = 2 * Math.PI * r;
+  const r = 42, c = 2 * Math.PI * r;
   const dir = change > 0 ? 'up' : change < 0 ? 'down' : 'same';
   const p = Math.max(0, Math.min(1, progress));
   const tag = href ? 'a' : 'div';
   return `<${tag} class="ring" ${href ? `href="${href}"` : ''} style="--c:${color};--s:${size}px" aria-label="${esc(label)}: ${level}. līmenis. ${CHANGE_TEXT[dir]}.">
-    <svg viewBox="0 0 100 100" aria-hidden="true">
+    <svg viewBox="-6 -6 112 112" aria-hidden="true">
       <circle cx="50" cy="50" r="${r}" class="ring-track"/>
       <circle cx="50" cy="50" r="${r}" class="ring-fill" stroke-dasharray="${(p * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/>
       <text x="50" y="50" class="ring-num">${level}</text>
     </svg>
-    <span class="ring-change ${dir}" aria-hidden="true">${dir === 'up' ? '▲' : dir === 'down' ? '▼' : '–'}</span>
+    ${dir === 'same' ? '' : `<span class="ring-change ${dir}" aria-hidden="true"><i>${dir === 'up' ? '▲' : '▼'}</i>${fmtN(change)}</span>`}
     <span class="ring-label">${esc(label)}</span>
   </${tag}>`;
 }
@@ -38,10 +39,9 @@ export function render(state, el) {
     <p class="stage-name">${esc(state.profile.name)}</p>
     <div class="stage-top">${ring({ level: ov.level, progress: ov.xp / ov.need, color: OVERALL_COLOR, label: 'Kopējais līmenis', change: E.dayChange(state, t), size: 118 })}</div>
     <div class="stage-body">
-      <div class="stage-left">${areaRing('physical')}</div>
+      <div class="stage-side">${areaRing('physical')}${areaRing('intellectual')}</div>
       <div class="stage-hero">${renderPortrait({ sex: state.profile.sex, plain: true })}</div>
-      <div class="stage-right">${areaRing('intellectual')}</div>
-      <div class="stage-bottom">${areaRing('emotional')}</div>
+      <div class="stage-side">${areaRing('emotional')}</div>
     </div>
   </section>
   <a class="btn primary big" href="#/log">Reģistrēt ieradumu</a>`;

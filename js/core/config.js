@@ -52,7 +52,6 @@ export const DEFAULT_CONFIG = {
     { id: 'relationships', area: 'emotional', name: 'Attiecības', icon: '👨‍👩‍👧' },
     { id: 'calm', area: 'emotional', name: 'Miers', icon: '🧘' },
     { id: 'discipline', area: 'emotional', name: 'Pašdisciplīna', icon: '🛡️' },
-    { id: 'gratitude', area: 'emotional', name: 'Pateicība', icon: '🙏' },
   ],
   // Predefined habits. mode: 'time' (default) | 'count' | 'done'.
   //  time:  xpPerMin = XP per minute, maxMinutesPerDay = daily limit (more gives no XP)
@@ -75,7 +74,7 @@ export const DEFAULT_CONFIG = {
     { id: 'family', name: 'Kvalitatīvs laiks ar ģimeni', icon: '👨‍👩‍👧', xpPerMin: 1.5, maxMinutesPerDay: 180, skills: [{ id: 'relationships', w: 1 }] },
     { id: 'friends', name: 'Laiks ar draugiem', icon: '🤝', xpPerMin: 1, maxMinutesPerDay: 180, skills: [{ id: 'relationships', w: 1 }] },
     { id: 'meditate', name: 'Meditācija / elpošana', icon: '🧘', xpPerMin: 3, maxMinutesPerDay: 45, skills: [{ id: 'calm', w: 1 }] },
-    { id: 'journal', name: 'Dienasgrāmata / pateicība', icon: '📝', xpPerMin: 3, maxMinutesPerDay: 30, skills: [{ id: 'gratitude', w: 0.7 }, { id: 'calm', w: 0.3 }] },
+    { id: 'journal', name: 'Dienasgrāmata / pateicība', icon: '📝', xpPerMin: 3, maxMinutesPerDay: 30, skills: [{ id: 'calm', w: 1 }] },
     { id: 'nophone', name: 'Bez sociālajiem tīkliem', icon: '📵', xpPerMin: 0.5, maxMinutesPerDay: 240, skills: [{ id: 'discipline', w: 0.6 }, { id: 'focus', w: 0.4 }] },
   ],
   // Tasks. period: 'week' | 'month'.

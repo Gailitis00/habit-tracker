@@ -335,6 +335,32 @@ export function dayChange(state, today, areaId = null) {
   return net(state, today, f).gain - net(state, addDays(today, -1), f).decay;
 }
 
+// ------------------------------------------------------------------ admin
+/**
+ * Admin tool: add or remove XP directly. target = 'overall' (all skills),
+ * an area id (that area's skills) or a skill id. Split evenly; not counted
+ * as a day's gain, so it doesn't change trends or leaderboards.
+ */
+export function adjustXp(state, target, amount) {
+  const rules = state.config.rules;
+  const ids = target === 'overall' ? state.config.skills.map(s => s.id)
+    : AREAS.some(a => a.id === target) ? state.config.skills.filter(s => s.area === target).map(s => s.id)
+    : [target];
+  // adding: equal parts; taking away: in proportion to what each skill holds, so nothing goes below zero
+  const w = {}; ids.forEach(id => { w[id] = amount > 0 ? 1 : skillTotal(skillState(state, id), rules); });
+  const have = Object.values(w).reduce((a, b) => a + b, 0);
+  const size = amount > 0 ? Math.round(amount) : Math.min(Math.round(-amount), have);
+  if (size <= 0 || !have) return { levelUps: [] };
+  const parts = distribute(w, size);
+  const levelUps = [];
+  for (const [id, xp] of Object.entries(parts)) {
+    const sk = skillState(state, id);
+    if (amount > 0) { if (addXp(sk, xp, rules)) levelUps.push({ skillId: id, level: sk.level }); }
+    else removeXpExact(sk, xp, rules);
+  }
+  return { levelUps };
+}
+
 // ------------------------------------------------------------------ mentors
 /** How many participants and tasks a mentor of this overall level may have. */
 export function mentorLimits(level, rules) {

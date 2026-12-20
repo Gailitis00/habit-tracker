@@ -71,5 +71,14 @@ t('rings and day change', () => {
   st.days['2026-12-19'] = { knowledge: { gain: 0, decay: 7 } };
   assert.equal(E.dayChange(st, d, 'intellectual'), -7);
 });
+t('admin adjust xp', () => {
+  const st = E.newState(DEFAULT_CONFIG);
+  E.adjustXp(st, 'strength', 250); assert.equal(E.skillState(st, 'strength').level, 3);
+  E.adjustXp(st, 'strength', -250); assert.deepEqual(E.skillState(st, 'strength'), { level: 1, xp: 0 });
+  E.adjustXp(st, 'emotional', 300); assert.equal(E.areaTotal(st, 'emotional'), 300);
+  E.adjustXp(st, 'overall', -1000); assert.equal(E.overall(st).total, 0);   // never below zero
+  assert.deepEqual(st.days, {});                                             // not a day's gain
+  assert.ok(!DEFAULT_CONFIG.skills.some(s => s.id === 'gratitude'));
+});
 console.log(pass, 'passed');
 
