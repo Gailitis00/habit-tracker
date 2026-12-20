@@ -1,3 +1,22 @@
+# Ieradumu Varonis 6
+
+**Versija 6 ir jauna lietotne.** Veikals, monētas, rāmji, pūķis, sliktie ieradumi un vecie līmeņi ir izņemti.
+Tagad ir:
+- tēls (vīrietis vai sieviete) un 3 jomas: fiziskās, intelektuālās un emocionālās spējas, katrā prasmes ar savu līmeni un XP, kā arī kopējais līmenis;
+- gatavi ieradumi, kuros pieraksta pavadīto laiku; katram ir XP par minūti un dienas laika limits;
+- prasmju kritums: katra netrenēta diena atņem pusi no vienas aktīvas dienas pieauguma; līmenis var nokristies, bet ne zemāk par 5; zem 5. līmeņa krīt tikai XP līdz līmeņa sākumam;
+- sākuma ekrāns ar tēlu, kopējo līmeni un nedēļas progresu (aug vai krīt);
+- nedēļas uzdevumi un mēneša izaicinājumi, kas dod papildu XP;
+- administratora iestatījumi: prasmes, ieradumi, laika limiti, uzdevumi un noteikumi (Profils → Administratora režīms);
+- Līga: tava nedēļas izaugsme pa jomām. Draugu, visu lietotāju un mentoru tabulas, Google pieslēgšanās un sinhronizācija nāks ar serveri.
+
+Spēles noteikumi ir `js/core/engine.js`, sākotnējās prasmes, ieradumi un uzdevumi ir `js/core/config.js`.
+Testi: `node tests/engine.test.mjs`.
+
+Vecās versijas dati netiek pārnesti, jo spēle ir pilnīgi cita. Mape `backend/` (Google Sheets serveris) versijā 6 netiek izmantota.
+
+---
+
 # Ieradumu Varonis – v5.1 (Phase 2 complete)
 
 This is a gamified habit tracker. It is a PWA (Progressive Web App): one set of files that
