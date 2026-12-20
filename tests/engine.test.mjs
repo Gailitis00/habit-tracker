@@ -80,5 +80,11 @@ t('admin adjust xp', () => {
   assert.deepEqual(st.days, {});                                             // not a day's gain
   assert.ok(!DEFAULT_CONFIG.skills.some(s => s.id === 'gratitude'));
 });
+t('mentor task xp comes from admin rules', () => {
+  const R = { ...DEFAULT_CONFIG.rules };
+  assert.equal(E.mentorTaskXp({ period: 'week', rewardXp: 99999 }, R), 100);
+  assert.equal(E.mentorTaskXp({ period: 'month' }, R), 300);
+  R.mentorTaskXpWeek = 40; assert.equal(E.mentorTaskXp({ period: 'week' }, R), 40);
+});
 console.log(pass, 'passed');
 

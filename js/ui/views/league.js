@@ -49,7 +49,7 @@ function ownGrowth(state) {
 function taskLine(state, t) {
   const what = t.type === 'habitDays' ? `${esc(state.config.habits.find(h => h.id === t.habit)?.name || t.habit)} ${t.count}×`
     : t.type === 'areaMinutes' ? `${t.minutes} min jomā` : t.type === 'dayMinutes' ? `${t.minutes} min ${t.count} dienās` : `${fmt(t.xp)} XP`;
-  return `<li>${esc(t.title)} <small class="muted">(${what}, ${t.period === 'week' ? 'nedēļā' : 'mēnesī'}, +${t.rewardXp} XP)</small></li>`;
+  return `<li>${esc(t.title)} <small class="muted">(${what}, ${t.period === 'week' ? 'nedēļā' : 'mēnesī'}, +${E.mentorTaskXp(t, state.config.rules)} XP)</small></li>`;
 }
 
 function mentorSection(state) {
@@ -95,17 +95,18 @@ function programEditor(state, p) {
       <div class="row"><select data-k="habit">${habitOpts(t.habit)}</select>
       <label>× <input data-k="count" type="number" min="1" max="31" value="${t.count}" style="width:4em"></label>
       <select data-k="period"><option value="week" ${t.period === 'week' ? 'selected' : ''}>nedēļā</option><option value="month" ${t.period === 'month' ? 'selected' : ''}>mēnesī</option></select>
-      <label>+<input data-k="rewardXp" type="number" min="10" max="500" step="10" value="${t.rewardXp}" style="width:5em"> XP</label>
+      <span class="muted small">+${E.mentorTaskXp(t, state.config.rules)} XP</span>
       <button class="icon-btn" data-rm="${i}">✕</button></div></div>`).join('') || '<p class="muted small">Vēl nav uzdevumu.</p>';
     box.querySelectorAll('[data-k]').forEach(inp => inp.addEventListener('change', () => {
       const t = draft.tasks[inp.closest('.p-task').dataset.i];
-      t[inp.dataset.k] = ['count', 'rewardXp'].includes(inp.dataset.k) ? Math.max(1, Math.min(inp.dataset.k === 'rewardXp' ? 500 : 31, Number(inp.value) || 1)) : inp.value;
+      t[inp.dataset.k] = inp.dataset.k === 'count' ? Math.max(1, Math.min(31, Number(inp.value) || 1)) : inp.value;
+      if (inp.dataset.k === 'period') draw();
     }));
     box.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { draft.tasks.splice(Number(b.dataset.rm), 1); draw(); }));
     el.querySelector('#p-add').disabled = draft.tasks.length >= lim.tasks;
   };
   el.querySelector('#p-add').addEventListener('click', () => {
-    draft.tasks.push({ id: `t${Date.now().toString(36)}`, type: 'habitDays', title: '', habit: state.config.habits[0].id, count: 3, period: 'week', rewardXp: 100 }); draw();
+    draft.tasks.push({ id: `t${Date.now().toString(36)}`, type: 'habitDays', title: '', habit: state.config.habits[0].id, count: 3, period: 'week' }); draw();
   });
   draw();
   el.querySelector('[data-c]').addEventListener('click', close);

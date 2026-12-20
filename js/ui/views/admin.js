@@ -24,6 +24,8 @@ const RULES = [
   ['areaXpBase', 'XP 1. jomas līmenim (apļi sākumā)', 10],
   ['areaXpGrowth', 'Katrs nākamais jomas līmenis prasa ×', 0.01],
   ['mentorMinLevel', 'Kopējais līmenis mentora programmai', 1],
+  ['mentorTaskXpWeek', 'XP par mentora nedēļas uzdevumu', 10],
+  ['mentorTaskXpMonth', 'XP par mentora mēneša uzdevumu', 10],
   ['mentorSharePercent', 'Mentora daļa no dalībnieku bonusa XP (%)', 1],
   ['mentorBaseParticipants', 'Dalībnieki mentoram minimālajā līmenī', 1],
   ['mentorParticipantsPerLevel', '+ dalībnieki par katru nākamo līmeni', 1],
