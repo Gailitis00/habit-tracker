@@ -10,7 +10,7 @@ export function render(state, el) {
   const t = today(), ws = startOfWeek(t), R = state.config.rules;
   const weekOf = id => { let v = 0; for (let i = 0; i < 7; i++) { const r = state.days[addDays(ws, i)]?.[id]; if (r) v += r.gain - r.decay; } return v; };
   el.innerHTML = `<h1 class="page-title">Prasmes</h1>
-  <p class="muted">Katrai prasmei ir savs līmenis. Ja prasmi netrenē, tā katru dienu zaudē pusi no tā, ko dod viena aktīva diena. No 5. līmeņa līmenis var nokristies, bet ne zemāk par 5.</p>
+  <p class="muted">Katrai prasmei ir savs līmenis. Ja prasmi netrenē, tā katru dienu zaudē pusi no tā, ko dod viena aktīva diena.</p>
   ${AREAS.map(a => {
     const sum = E.areaSummary(state, a.id);
     return `<section class="card area-card" style="--c:${a.color}">

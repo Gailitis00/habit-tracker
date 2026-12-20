@@ -88,22 +88,27 @@ function awayMessage(s, summary) {
 }
 
 async function main() {
-  await load();
+  // with accounts on, nothing is shown until we know who is signed in
+  await load({ accounts: cloud.enabled });
   const s = getState();
   const summary = s.profile ? startDecay() : null;
   lastOverall = s.profile ? E.overall(s).level : null;
-  onChange(route);
+  onChange(info => { if (info?.account) lastOverall = getState().profile ? E.overall(getState()).level : null; route(); });
   window.addEventListener('hashchange', route);
   route();
   document.getElementById('app').classList.add('ready');
   if (summary) awayMessage(s, summary);
   if (cloud.enabled) {
-    cloud.onCloud(info => { if (info?.mentorXp) toast(`🎓 +${info.mentorXp} XP no taviem dalībniekiem`); route(); });
-    cloud.init(store).then(() => {
-      // a profile pulled from another device: run decay for it here too
-      const st = getState();
-      if (st.profile && st.lastProcessed !== store.today()) { const r = startDecay(); awayMessage(getState(), r); }
-    }).catch(err => console.error('cloud', err));
+    let decayedFor = null;
+    cloud.onCloud(info => {
+      if (info?.mentorXp) toast(`🎓 +${info.mentorXp} XP no taviem dalībniekiem`);
+      // after an account's progress is loaded, apply the days it was away
+      const u = cloud.getUser(), st = getState();
+      if (u && cloud.isReady() && st.profile && decayedFor !== u.uid) { decayedFor = u.uid; const r = startDecay(); awayMessage(getState(), r); }
+      if (!u) decayedFor = null;
+      route();
+    });
+    cloud.init(store).catch(err => console.error('cloud', err));
   }
   // a new day while the app stays open
   let day = new Date().toDateString();

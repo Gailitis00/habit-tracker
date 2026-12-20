@@ -61,6 +61,9 @@ export function init(s) {
     await new Promise(res => {
       f.onAuthStateChanged(f.auth, async u => {
         user = u; synced = false; authKnown = true;
+        joined = []; mine = [];
+        // every Google account has its own progress on this device too
+        await store.switchUser(u ? u.uid : null);
         emit();
         if (u) { await pullAll().catch(console.error); synced = true; }
         emit(); res();
@@ -82,7 +85,7 @@ export async function signIn() {
     if (e.code !== 'auth/popup-closed-by-user') throw e;
   }
 }
-export async function signOut() { await flush(); const f = await sdk(); await f.signOut(f.auth); joined = []; mine = []; emit(); }
+export async function signOut() { await flush(); const f = await sdk(); await f.signOut(f.auth); }
 
 // ---------------------------------------------------------------- sync
 async function loadConfig() {
