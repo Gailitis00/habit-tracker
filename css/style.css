@@ -227,11 +227,6 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; background: v
 /* on the right-hand side the change sits to the left of the ring, so it never runs off the screen */
 .stage-side:last-child .ring-change { left: auto; right: calc(50% + var(--s) / 2 - 6px); }
 
-/* ---------- how the character feels today ---------- */
-.mood { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); }
-.mood-item { display: grid; justify-items: center; gap: 2px; padding: 10px 4px; border-top: 3px solid var(--c); text-align: center; }
-.mood-item + .mood-item { border-left: 1px solid var(--line); }
-.mood-item b { font-weight: 600; font-size: 1rem; }
-.mood-item span { font-size: .75rem; color: var(--muted); }
-.bubble { position: relative; margin: 4px 0 0; padding: 12px 14px; background: var(--card-2); border: 1px solid var(--line-2); font-size: 1rem; }
-.bubble::before { content: ""; position: absolute; top: -8px; left: 50%; margin-left: -7px; border: 7px solid transparent; border-top: 0; border-bottom-color: var(--line-2); }
+/* ---------- what the character says ---------- */
+.say { margin: 0; text-align: center; font-size: 1.05rem; color: var(--text); }
+.stage-hero svg * { transition: opacity .3s; }

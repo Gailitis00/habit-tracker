@@ -1,6 +1,11 @@
 // Illustrated character portraits (head and shoulders) for Ieradumu Varonis.
 // renderPortrait({ sex: 'm' | 'f', skin, hair, ring, plain }) returns an <svg> string.
 // plain: no background and no gold ring (the home screen draws its own).
+// mood: { physical, intellectual, emotional } each 0..2 shows how the character feels today:
+//   physical     0 tired (glasses slid down, heavy eyelids, Zzz)  1 rested  2 energetic (glasses up, wide eyes, sparks)
+//   intellectual 0 bored ("…" thought bubble)  1 curious ("?")  2 inspired (light bulb)
+//   emotional    0 sad (frown, raised inner brows, tear, rain cloud)  1 neutral  2 happy (big smile, blush, hearts)
+// Without mood the portrait is the plain, calm version.
 // The look is fixed: it does not change with skills.
 
 let uid = 0;
@@ -19,7 +24,8 @@ export function renderPortrait(opts = {}) {
   const skin = opts.skin || d.skin, hair = opts.hair || d.hair;
   const ring = opts.ring || '#e9b85a';
   const id = `pt${++uid}`;
-  const body = sex === 'm' ? male(id, skin, hair) : female(id, skin, hair);
+  const md = opts.mood ? { physical: 1, intellectual: 1, emotional: 1, ...opts.mood } : null;
+  const body = sex === 'm' ? male(id, skin, hair, md || { physical: 1, emotional: 1 }) : female(id, skin, hair, md || { physical: 1, emotional: 1 });
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" class="portrait-svg" role="img" aria-label="${sex === 'm' ? 'Vīrietis' : 'Sieviete'}">
   <defs>
     <radialGradient id="${id}-bg" cx="55%" cy="40%" r="75%"><stop offset="0" stop-color="#3a3026"/><stop offset=".55" stop-color="#17140f"/><stop offset="1" stop-color="#0a0908"/></radialGradient>
@@ -32,6 +38,7 @@ export function renderPortrait(opts = {}) {
   ${opts.plain ? '' : `<rect width="400" height="440" fill="url(#${id}-bg)"/>
   <circle cx="205" cy="178" r="152" fill="none" stroke="url(#${id}-ring)" stroke-width="3.5" filter="url(#${id}-glow)"/>`}
   <g transform="translate(200 452) scale(1.08) translate(-200 -440)">${body}</g>
+  ${md ? effects(md) : ''}
 </svg>`;
 }
 
@@ -104,8 +111,39 @@ function glasses(id, scale = 1) {
   </g>`;
 }
 
+// ---------------------------------------------------------------- mood
+// Signs around the head, in picture coordinates (the head is about x 146–254, top y 65).
+function effects(m) {
+  let out = '';
+  // physical: top right
+  if (m.physical === 0) out += `<g fill="#9fb4ff" font-family="Arial, sans-serif" font-weight="700" opacity=".95">
+      <text x="262" y="58" font-size="20">Z</text><text x="280" y="38" font-size="27">Z</text><text x="302" y="16" font-size="34" dominant-baseline="hanging" transform="translate(0 -14)">Z</text></g>`;
+  if (m.physical === 2) out += `<g stroke="#ffd54a" stroke-width="4" stroke-linecap="round" fill="none">
+      <path d="M268 70 L284 56 M276 92 L298 88 M258 48 L262 28"/></g>
+      <path d="M296 20 L282 46 L294 46 L284 72 L308 38 L295 38 L304 20 Z" fill="#ffd54a"/>`;
+  // intellectual: top left (kept close to the head, clear of the side rings)
+  let mind = '';
+  if (m.intellectual === 0) mind += `<g fill="#3a3a42" stroke="#6b6b75" stroke-width="2">
+      <circle cx="136" cy="60" r="4"/><circle cx="124" cy="46" r="6.5"/><ellipse cx="98" cy="24" rx="30" ry="18"/></g>
+      <g fill="#c9c9d1"><circle cx="86" cy="24" r="3.2"/><circle cx="98" cy="24" r="3.2"/><circle cx="110" cy="24" r="3.2"/></g>`;
+  if (m.intellectual === 1) mind += `<text x="104" y="62" font-family="Arial, sans-serif" font-weight="800" font-size="52" fill="#3e8ef7" text-anchor="middle" transform="rotate(-12 104 44)">?</text>`;
+  if (m.intellectual === 2) mind += `<g transform="translate(106 40)">
+      <circle r="30" fill="#ffe27a" opacity=".18"/><g stroke="#ffe27a" stroke-width="3" stroke-linecap="round"><path d="M0 -32 L0 -40 M24 -22 L30 -28 M-24 -22 L-30 -28 M32 0 L40 0 M-32 0 L-40 0"/></g>
+      <path d="M-14 4 C-24 -6 -20 -26 0 -26 C20 -26 24 -6 14 4 C10 8 9 12 9 16 L-9 16 C-9 12 -10 8 -14 4 Z" fill="#ffe27a" stroke="#e3b341" stroke-width="2"/>
+      <rect x="-9" y="17" width="18" height="5" fill="#9a9aa4"/><rect x="-7" y="23" width="14" height="4" fill="#7a7a84"/>
+      <path d="M-5 4 L-2 -6 L2 2 L5 -6" fill="none" stroke="#e3a321" stroke-width="1.6"/></g>`;
+  out += `<g transform="translate(34 4)">${mind}</g>`;
+  // emotional: beside the face, right
+  let heart = '';
+  if (m.emotional === 0) heart += `<g transform="translate(306 150)"><path d="M-26 6 C-34 6 -34 -8 -24 -8 C-22 -20 -4 -22 0 -12 C8 -18 22 -12 20 -2 C30 -2 30 8 22 8 Z" fill="#7d8796"/>
+      <g stroke="#7fb0ff" stroke-width="2.6" stroke-linecap="round"><path d="M-16 14 L-19 22 M-4 14 L-7 24 M8 14 L5 22"/></g></g>`;
+  if (m.emotional === 2) heart += `<g fill="#ff5c93"><path d="M300 150 c-5 -9 -18 -4 -12 6 l12 11 l12 -11 c6 -10 -7 -15 -12 -6 Z"/><path d="M322 128 c-3 -6 -12 -3 -8 4 l8 7 l8 -7 c4 -7 -5 -10 -8 -4 Z" opacity=".8"/></g>`;
+  out += `<g transform="translate(-10 -40)">${heart}</g>`;
+  return out;
+}
+
 // ---------------------------------------------------------------- man
-function male(id, skin, hair) {
+function male(id, skin, hair, m) {
   const MH = 'M146 128 C141 100 150 77 171 67 C187 59 212 57 230 63 C250 70 259 88 256 112 L254 128 C250 113 244 105 238 101 C222 96 210 99 200 98 C185 97 168 99 160 105 C153 111 150 118 146 128 Z';
   const BD = 'M152 156 L153 178 C155 202 161 226 173 249 C183 268 192 282 200 285 C208 282 217 268 227 249 C239 226 245 202 247 178 L248 156 L243 157 C243 177 240 192 234 199 C226 206 216 204 210 210 C206 206 194 206 190 210 C184 204 174 206 166 199 C160 192 157 177 157 157 Z';
   const sk = `url(#${id}-skin)`, dark = shade(skin, 0.45), mid = shade(skin, 0.22), hi = light(skin, 0.35);
@@ -142,8 +180,23 @@ function male(id, skin, hair) {
   <path d="${MH}" fill="${hair}"/>
   ${clipped(id, 'mh', MH, strands(rnd(5), 70, R => [150 + R() * 104, 72 + R() * 50], light(hair, 0.22), 14, 1.5, 0.6, 255, 30) + strands(rnd(6), 50, R => [150 + R() * 104, 74 + R() * 48], shade(hair, 0.45), 12, 1.4, 0.7, 260, 30))}
   <path d="M170 70 C190 62 214 62 232 68" fill="none" stroke="${light(hair, 0.35)}" stroke-width="3" stroke-linecap="round" opacity=".45"/>
-  <!-- brows peeking above the glasses -->
-  <path d="M157 141 Q175 132 194 139 M243 141 Q225 132 206 139" fill="none" stroke="${shade(hair, 0.2)}" stroke-width="5.5" stroke-linecap="round"/>
+  <!-- eyes (seen when the glasses move) -->
+  ${[-1, 1].map(sd => {
+    const X = x => 200 + sd * (x - 200), ry = m.physical === 2 ? 7.5 : 6.5;
+    let e = `<ellipse cx="${X(176)}" cy="159" rx="11" ry="${ry}" fill="#f6f1ea"/>
+      <circle cx="${X(176)}" cy="159" r="${m.physical === 2 ? 5.2 : 4.6}" fill="#4a2f1a"/><circle cx="${X(176)}" cy="159" r="2.2" fill="#0d0806"/>
+      <circle cx="${X(178)}" cy="157" r="1.4" fill="#fff"/>
+      <path d="M${X(165)} 158 C${X(170)} ${159 - ry - 1} ${X(182)} ${159 - ry - 1} ${X(187)} 158" fill="none" stroke="#1d0f08" stroke-width="2"/>`;
+    if (m.physical === 0) e += `<path d="M${X(163)} 160 C${X(168)} 148 ${X(184)} 148 ${X(189)} 160 L${X(189)} 161 C${X(182)} 158 ${X(170)} 158 ${X(163)} 161 Z" fill="${mid}"/>
+      <path d="M${X(164)} 160.5 C${X(171)} 157.5 ${X(181)} 157.5 ${X(188)} 160.5" fill="none" stroke="#1d0f08" stroke-width="2.2"/>
+      <path d="M${X(167)} 168 C${X(172)} 171 ${X(181)} 171 ${X(186)} 168" fill="none" stroke="${dark}" stroke-width="1.6" opacity=".7"/>`;
+    return e;
+  }).join('')}
+  <!-- brows: sad (inner ends up), tired (heavy), energetic (high), calm -->
+  <path d="${m.emotional === 0 ? 'M157 143 Q176 140 194 131 M243 143 Q224 140 206 131'
+    : m.physical === 0 ? 'M157 146 Q175 140 194 143 M243 146 Q225 140 206 143'
+    : m.physical === 2 ? 'M157 136 Q175 125 194 132 M243 136 Q225 125 206 132'
+    : 'M157 141 Q175 132 194 139 M243 141 Q225 132 206 139'}" fill="none" stroke="${shade(hair, 0.2)}" stroke-width="5.5" stroke-linecap="round"/>
   <!-- nose -->
   <path d="M197 177 C194 191 190 199 188 206 C192 207 196 205 198 201 Z" fill="${dark}" opacity=".55"/>
   <path d="M189 206 C192 211 197 212 200 210 C203 212 208 211 211 206" fill="none" stroke="${dark}" stroke-width="1.8" stroke-linecap="round"/>
@@ -159,13 +212,18 @@ function male(id, skin, hair) {
   <!-- moustache and mouth -->
   <path d="M179 216 C187 208 196 210 200 213 C204 210 213 208 221 216 C214 222 206 220 200 219 C194 220 186 222 179 216 Z" fill="${beard}"/>
   ${strands(rnd(13), 30, R => [182 + R() * 36, 211 + R() * 7], beardHi, 6, 1.1, 0.6, 100, 60)}
-  <path d="M186 222 Q200 226 214 222" fill="none" stroke="#2a120c" stroke-width="2.2" stroke-linecap="round"/>
-  <path d="M189 224 Q200 231 211 224 Q200 226 189 224 Z" fill="${mix(skin, '#8a3b30', 0.45)}"/>
-  ${glasses(id)}`;
+  ${m.emotional === 0 ? `<path d="M185 229 Q200 216 215 229" fill="none" stroke="#2a120c" stroke-width="6" stroke-linecap="round"/><path d="M186 228.5 Q200 217.5 214 228.5" fill="none" stroke="${mix(skin, '#8a3b30', 0.55)}" stroke-width="2.6" stroke-linecap="round"/>`
+    : m.emotional === 2 ? `<path d="M183 219 Q200 242 217 219 Q200 224 183 219 Z" fill="#3a1410"/><path d="M186 220 Q200 224.5 214 220 L212.5 224 Q200 228 187.5 224 Z" fill="#f4efe6"/>
+      <path d="M181 218 L184 221 M219 218 L216 221" stroke="#2a120c" stroke-width="2" stroke-linecap="round"/>`
+    : `<path d="M186 223.5 L214 223.5" fill="none" stroke="#2a120c" stroke-width="5.5" stroke-linecap="round"/><path d="M187 223.5 L213 223.5" fill="none" stroke="${mix(skin, '#8a3b30', 0.55)}" stroke-width="2.2" stroke-linecap="round"/>`}
+  ${m.emotional === 2 ? `<ellipse cx="168" cy="193" rx="10" ry="5" fill="#ff6f8f" opacity=".35"/><ellipse cx="232" cy="193" rx="10" ry="5" fill="#ff6f8f" opacity=".35"/>` : ''}
+  <!-- glasses: slid down when tired, pushed up onto the head when full of energy -->
+  <g transform="${m.physical === 0 ? 'translate(0 22)' : m.physical === 2 ? 'translate(0 -58)' : ''}">${glasses(id, m.physical === 2 ? 0.94 : 1)}</g>
+  ${m.emotional === 0 ? `<path d="M${m.physical === 0 ? 164 : 160} ${m.physical === 0 ? 202 : 182} c-4 7 -5 11 -1 13 c4 2 7 -2 5 -6 Z" fill="#7fc4ff" stroke="#4a90d9" stroke-width="1"/>` : ''}`;
 }
 
 // ---------------------------------------------------------------- woman
-function female(id, skin, hair) {
+function female(id, skin, hair, m) {
   const sk = `url(#${id}-skin)`, dark = shade(skin, 0.38), mid = shade(skin, 0.18), hi = light(skin, 0.45);
   const hairHi = light(hair, 0.32), hairDk = shade(hair, 0.35);
   const lip = mix(skin, '#a8304a', 0.62), lipHi = light(lip, 0.35);
@@ -225,17 +283,23 @@ function female(id, skin, hair) {
   <path d="${TOP}" fill="${hair}"/>
   <path d="${BANG}" fill="${light(hair, 0.06)}"/>
   ${hlTop}
-  <!-- brows: thin arches -->
-  <path d="M164 142 Q177 133 193 139 M236 142 Q223 133 207 139" fill="none" stroke="${hairDk}" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- brows: thin arches (sad: inner ends up, tired: low, energetic: high) -->
+  <path d="${m.emotional === 0 ? 'M164 143 Q178 140 193 133 M236 143 Q222 140 207 133'
+    : m.physical === 0 ? 'M164 146 Q177 140 193 143 M236 146 Q223 140 207 143'
+    : m.physical === 2 ? 'M164 137 Q177 126 193 133 M236 137 Q223 126 207 133'
+    : 'M164 142 Q177 133 193 139 M236 142 Q223 133 207 139'}" fill="none" stroke="${hairDk}" stroke-width="2.6" stroke-linecap="round"/>
   <!-- small nose -->
   <path d="M198 182 C197 191 195 196 194 200 C196 201 198 200 199 198 Z" fill="${dark}" opacity=".4"/>
   <path d="M195 201 C197 204 199 204 200 203 C201 204 203 204 205 201" fill="none" stroke="${dark}" stroke-width="1.3" stroke-linecap="round"/>
   <ellipse cx="201" cy="196" rx="3" ry="2.4" fill="${hi}" opacity=".6"/>
-  <!-- full lips with a cupid's bow -->
-  <path d="M183 216 C188 211 195 210 200 213.5 C205 210 212 211 217 216 C211 218 205 218.5 200 218.5 C195 218.5 189 218 183 216 Z" fill="${shade(lip, 0.15)}"/>
-  <path d="M183 216 C189 227 211 227 217 216 C211 218 205 218.5 200 218.5 C195 218.5 189 218 183 216 Z" fill="${lip}"/>
+  <!-- lips: sad (down), neutral (closed), happy (open smile) -->
+  ${m.emotional === 0 ? `<path d="M185 222 C190 214 210 214 215 222 C210 219 190 219 185 222 Z" fill="${lip}"/><path d="M185 222 C190 216.5 210 216.5 215 222" fill="none" stroke="${shade(lip, 0.5)}" stroke-width="1.4"/>`
+    : m.emotional === 2 ? `<path d="M181 213 C190 217 210 217 219 213 C214 232 186 232 181 213 Z" fill="#3a1410"/><path d="M184 214.5 C192 218 208 218 216 214.5 L214.5 219 C206 221.5 194 221.5 185.5 219 Z" fill="#f7f2ea"/>
+      <path d="M181 213 C190 217 210 217 219 213" fill="none" stroke="${lip}" stroke-width="3" stroke-linecap="round"/><path d="M181.5 214 C186 230 214 230 218.5 214" fill="none" stroke="${lip}" stroke-width="3.2" stroke-linecap="round"/>`
+    : `<path d="M183 216 C188 211 195 210 200 213.5 C205 210 212 211 217 216 C211 218 205 218.5 200 218.5 C195 218.5 189 218 183 216 Z" fill="${shade(lip, 0.15)}"/>
+  <path d="M183 216 C189 224 211 224 217 216 C211 218 205 218.5 200 218.5 C195 218.5 189 218 183 216 Z" fill="${lip}"/>
   <path d="M183 216 C190 218.5 210 218.5 217 216" fill="none" stroke="${shade(lip, 0.5)}" stroke-width="1.1"/>
-  <ellipse cx="203" cy="222" rx="5" ry="1.8" fill="${lipHi}" opacity=".6"/>
+  <ellipse cx="203" cy="220.5" rx="5" ry="1.5" fill="${lipHi}" opacity=".6"/>`}
   <!-- eyes: almond shape, lashes, winged liner, soft shadow -->
   ${[-1, 1].map(sd => {
     const X = x => 200 + sd * (x - 200);
@@ -246,8 +310,14 @@ function female(id, skin, hair) {
     <path d="M${X(166)} 160 C${X(172)} 151 ${X(186)} 151 ${X(193)} 159" fill="none" stroke="#120a08" stroke-width="2.6" stroke-linecap="round"/>
     <path d="M${X(166)} 160 L${X(159)} 155" stroke="#120a08" stroke-width="2.2" stroke-linecap="round"/>
     <path d="M${X(168)} 156 l${-sd * 2} -3 M${X(171)} 154 l${-sd * 1.5} -3.4 M${X(175)} 152.5 l${-sd * 0.8} -3.6" stroke="#120a08" stroke-width="1.2" stroke-linecap="round"/>
-    <path d="M${X(169)} 163 C${X(176)} 166 ${X(185)} 166 ${X(191)} 162" fill="none" stroke="${dark}" stroke-width="1" opacity=".6"/>`;
+    <path d="M${X(169)} 163 C${X(176)} 166 ${X(185)} 166 ${X(191)} 162" fill="none" stroke="${dark}" stroke-width="1" opacity=".6"/>`
+    + (m.physical === 0 ? `<path d="M${X(164)} 160 C${X(170)} 149 ${X(188)} 148 ${X(195)} 159 L${X(194)} 161 C${X(186)} 157.5 ${X(172)} 157.5 ${X(165)} 161.5 Z" fill="${mid}"/>
+      <path d="M${X(165)} 161 C${X(172)} 157.5 ${X(186)} 157.5 ${X(194)} 160.5" fill="none" stroke="#120a08" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M${X(168)} 168 C${X(175)} 171.5 ${X(185)} 171.5 ${X(191)} 167" fill="none" stroke="#7a5a6a" stroke-width="1.6" opacity=".8"/>` : '')
+    + (m.physical === 2 ? `<circle cx="${X(177)}" cy="160.5" r="1" fill="#fff"/><path d="M${X(166)} 160 C${X(172)} 149.5 ${X(186)} 149.5 ${X(193)} 159" fill="none" stroke="#120a08" stroke-width="2.6" stroke-linecap="round"/>` : '');
   }).join('')}
+  ${m.emotional === 2 ? `<ellipse cx="174" cy="190" rx="13" ry="7.5" fill="#ff5c7a" opacity=".35"/><ellipse cx="226" cy="190" rx="13" ry="7.5" fill="#ff5c7a" opacity=".35"/>` : ''}
+  ${m.emotional === 0 ? `<path d="M171 170 c-4 7 -5 11 -1 13 c4 2 7 -2 5 -6 Z" fill="#7fc4ff" stroke="#4a90d9" stroke-width="1"/>` : ''}
   <!-- wavy locks over the shoulders -->
   <path d="${LOCKS}" fill="${hair}"/>
   ${clipped(id, 'fl', LOCKS, hlLocks)}
