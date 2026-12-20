@@ -57,6 +57,12 @@ function withDefaultRules(config) {
   // 6.2: "go to bed on time" became a done-only habit
   const sleep = config.habits.find(h => h.id === 'sleep');
   if (sleep && !sleep.mode) Object.assign(sleep, { mode: 'done', xpDone: 30 });
+  // 6.4: tasks became an archive with random picks; add the new archive tasks once
+  if ((config.tasksVersion || 1) < 2) {
+    const have = new Set(config.tasks.map(t => t.id));
+    config.tasks.push(...structuredClone(DEFAULT_CONFIG.tasks.filter(t => !have.has(t.id))));
+    config.tasksVersion = 2;
+  }
   // 6.3: the "Pateicība" skill was removed; its share goes to "Miers"
   if (config.skills.some(s => s.id === 'gratitude')) {
     config.skills = config.skills.filter(s => s.id !== 'gratitude');

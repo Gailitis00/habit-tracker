@@ -29,7 +29,8 @@ function logText(state, l) {
 export function render(state, el) {
   const t = today();
   const todays = state.logs.filter(l => l.date === t).slice().reverse();
-  el.innerHTML = `<h1 class="page-title">Reģistrēt</h1>
+  el.innerHTML = `<h1 class="page-title">Ko šodien darījām kopā?</h1>
+  <p class="muted">Viss, ko tu izdari dzīvē, tavs tēls izdara kopā ar tevi, un tas viņu padara stiprāku.</p>
   ${AREAS.map(a => {
     const list = state.config.habits.filter(h => habitArea(state, h) === a.id);
     if (!list.length) return '';
@@ -43,7 +44,7 @@ export function render(state, el) {
       </button>`;
     }).join('')}</div></section>`;
   }).join('')}
-  <section class="habit-group"><h2 class="area-title">Šodien</h2>
+  <section class="habit-group"><h2 class="area-title">Šodien kopā izdarīts</h2>
     <ul class="logs">${todays.length ? todays.map(l => {
       const h = habitById(state, l.habitId);
       return `<li><span class="h-icon" aria-hidden="true">${h?.icon || '•'}</span><span class="log-main">${esc(h?.name || l.habitId)}</span><span class="log-amt">${logText(state, l)}</span>
@@ -57,7 +58,7 @@ export function render(state, el) {
 function save(state, h, amount, close) {
   const r = logHabit(h.id, amount);
   close();
-  toast(`Saglabāts: ${h.name}`);
+  toast(`Izdarīts kopā: ${h.name}`);
   r.levelUps.forEach(u => celebrate(state, u));
 }
 
@@ -68,7 +69,7 @@ function openLog(state, habitId) {
 
   if (mode === 'done') {
     const { el, close } = openModal(`<h2>${h.icon} ${esc(h.name)}</h2>${grows}
-      <div class="actions"><button class="btn" data-c>Atcelt</button><button class="btn primary" data-ok>✓ Izdarīts</button></div>`);
+      <div class="actions"><button class="btn" data-c>Atcelt</button><button class="btn primary" data-ok>✓ Izdarījām</button></div>`);
     el.querySelector('[data-c]').addEventListener('click', close);
     el.querySelector('[data-ok]').addEventListener('click', () => save(state, h, 1, close));
     return;

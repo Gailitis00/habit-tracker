@@ -39,7 +39,7 @@ function onboarding() {
   if (cloud.enabled && !cloud.getUser()) {
     view.innerHTML = `<section class="onboard">
       <h1>Ieradumu Varonis</h1>
-      <p class="lead">Dari labas lietas dzīvē, un tavs tēls kļūst stiprāks, gudrāks un mierīgāks.</p>
+      <p class="lead">Tavs tēls dara visu kopā ar tevi. Kad tu dari labas lietas dzīvē, viņš kļūst stiprāks, gudrāks un priecīgāks.</p>
       <button class="btn primary big" id="ob-google">Pieslēgties ar Google</button>
       <p class="muted small">Tavs progress būs pieejams gan telefonā, gan datorā.</p>
     </section>`;

@@ -24,6 +24,15 @@ const RULES = [
   ['areaXpBase', 'XP 1. jomas līmenim (apļi sākumā)', 10],
   ['areaXpGrowth', 'Katrs nākamais jomas līmenis prasa ×', 0.01],
   ['mentorMinLevel', 'Kopējais līmenis mentora programmai', 1],
+  ['weeklyTaskCount', 'Nejauši nedēļas uzdevumi katram', 1],
+  ['monthlyTaskCount', 'Nejauši mēneša izaicinājumi katram', 1],
+  ['moodPhysicalLow', 'Fiziski: "Izgulējies" no (min šodien)', 5],
+  ['moodPhysicalHigh', 'Fiziski: "Enerģisks" no (min)', 5],
+  ['moodIntellectualLow', 'Prāts: "Zinātkārs" no (min)', 5],
+  ['moodIntellectualHigh', 'Prāts: "Iedvesmots" no (min)', 5],
+  ['moodEmotionalLow', 'Emocijas: "Neitrāls" no (min)', 5],
+  ['moodEmotionalHigh', 'Emocijas: "Priecīgs" no (min)', 5],
+  ['moodMinutesPerMark', 'Atzīme vai daudzums noskaņojumam = min', 5],
   ['mentorTaskXpWeek', 'XP par mentora nedēļas uzdevumu', 10],
   ['mentorTaskXpMonth', 'XP par mentora mēneša uzdevumu', 10],
   ['mentorSharePercent', 'Mentora daļa no dalībnieku bonusa XP (%)', 1],
@@ -62,7 +71,8 @@ export function render(state, el) {
       <button class="icon-btn" data-skill-del="${i}" aria-label="Dzēst">🗑️</button></div>`).join('')}
     <button class="btn" id="add-skill">＋ Jauna prasme</button></section>
 
-  <section class="card"><h2>Uzdevumi un izaicinājumi</h2>
+  <section class="card"><h2>Uzdevumu arhīvs</h2>
+    <p class="muted small">Katrs spēlētājs katru nedēļu saņem ${c.rules.weeklyTaskCount ?? 4} nejaušus nedēļas uzdevumus (arhīvā ${c.tasks.filter(t => t.period === 'week').length}) un katru mēnesi ${c.rules.monthlyTaskCount ?? 2} mēneša izaicinājumus (arhīvā ${c.tasks.filter(t => t.period === 'month').length}).</p>
     <div class="admin-list">${c.tasks.map((t, i) => `<button class="admin-row" data-task="${i}"><span>${t.period === 'week' ? '📅' : '🗓️'}</span><b>${esc(t.title)}</b><small>${TASK_TYPES[t.type]} · +${t.rewardXp} XP</small></button>`).join('')}</div>
     <button class="btn" id="add-task">＋ Jauns uzdevums</button></section>
 

@@ -86,5 +86,26 @@ t('mentor task xp comes from admin rules', () => {
   assert.equal(E.mentorTaskXp({ period: 'month' }, R), 300);
   R.mentorTaskXpWeek = 40; assert.equal(E.mentorTaskXp({ period: 'week' }, R), 40);
 });
+t('random tasks per player and period', () => {
+  const st = E.newState(DEFAULT_CONFIG); st.profile = { name: 'Gustavs', createdAt: 1 };
+  const w1 = E.activeTasks(st, 'week', '2026-12-16'), w1b = E.activeTasks(st, 'week', '2026-12-20');
+  assert.equal(w1.length, 4); assert.deepEqual(w1.map(x => x.id), w1b.map(x => x.id));      // same all week
+  assert.ok(w1.every(x => x.period === 'week'));
+  const m = E.activeTasks(st, 'month', '2026-12-16'); assert.equal(m.length, 2); assert.ok(m.every(x => x.period === 'month'));
+  // changes over the weeks, and differs between players
+  const weeks = new Set(); for (let i = 0; i < 8; i++) weeks.add(E.activeTasks(st, 'week', E.periodStart('week', `2026-${String(1 + Math.floor(i / 4) * 2).padStart(2, '0')}-${String(3 + (i % 4) * 7).padStart(2, '0')}`)).map(x => x.id).join());
+  assert.ok(weeks.size > 4);
+  const other = { ...st, profile: { name: 'Anna', createdAt: 2 } };
+  const diff = ['2026-12-16', '2026-12-23', '2026-12-30'].some(d => E.activeTasks(other, 'week', d).map(x => x.id).join() !== E.activeTasks(st, 'week', d).map(x => x.id).join());
+  assert.ok(diff);
+  assert.ok(DEFAULT_CONFIG.tasks.filter(x => x.period === 'week').length >= 20 && DEFAULT_CONFIG.tasks.filter(x => x.period === 'month').length >= 17);
+});
+t('mood', () => {
+  const st = E.newState(DEFAULT_CONFIG); const d = '2026-12-20';
+  let m = E.mood(st, d); assert.deepEqual([m.physical.label, m.intellectual.label, m.emotional.label], ['Noguris', 'Garlaikojas', 'Noskumis']);
+  E.logHabit(st, 'sleep', 1, d); assert.equal(E.mood(st, d).physical.label, 'Izgulējies');
+  E.logHabit(st, 'gym', 50, d); E.logHabit(st, 'read', 20, d); E.logHabit(st, 'family', 30, d);
+  m = E.mood(st, d); assert.deepEqual([m.physical.label, m.intellectual.label, m.emotional.label], ['Enerģisks', 'Zinātkārs', 'Priecīgs']);
+});
 console.log(pass, 'passed');
 
